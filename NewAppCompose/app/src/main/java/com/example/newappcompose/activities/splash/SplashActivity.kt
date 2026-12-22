@@ -2,8 +2,10 @@ package com.example.newappcompose.activities.splash
 
 // Importa classes necessárias para a Activity e Composable
 import android.content.Intent
+import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,36 +23,35 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.newappcompose.MainActivity
 import com.example.newappcompose.R
 import com.example.newappcompose.activities.dashboards.DashboardActivity
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import com.example.newappcompose.ui.theme.NewAppComposeTheme
 
 // Classe SplashActivity que herda de ComponentActivity
 class SplashActivity : ComponentActivity() {
     // Método chamado ao criar a activity
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Habilita o conteúdo ocupar toda a tela, incluindo as bordas
-        enableEdgeToEdge()
+        // Conteúdo atrás das barras do sistema, com ícones CLAROS na status bar
+        // (fundo da splash é escuro). Substitui o accompanist-systemuicontroller,
+        // que foi descontinuado pelo Google.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(TRANSPARENT))
         // Define o conteúdo da tela com Composable
         setContent {
-            // Exibe a tela de splash e define a ação ao clicar em "Começar"
-            SplashScreen(onGetStartedClick = {
-                // Inicia a DashboardActivity ao clicar no botão
-                startActivity(Intent(this, DashboardActivity::class.java))
-            })
+            NewAppComposeTheme {
+                // Exibe a tela de splash e define a ação ao clicar em "Começar"
+                SplashScreen(onGetStartedClick = {
+                    startActivity(Intent(this, DashboardActivity::class.java))
+                    finish() // remove a splash da pilha: o "voltar" do Dashboard fecha o app
+                })
+            }
         }
     }
 }
 
 // Composable que representa a tela de splash
 @Composable
-@Preview // Permite visualizar no Android Studio
 fun SplashScreen(onGetStartedClick: () -> Unit = {}) {
-    // Altera a cor da status bar
-    StatusTopBarColor()
-
     // Container principal da tela
     Box(modifier = Modifier.fillMaxSize()) {
         // Imagem de fundo cobrindo toda a tela
@@ -66,7 +66,8 @@ fun SplashScreen(onGetStartedClick: () -> Unit = {}) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 80.dp),
+                .navigationBarsPadding() // não deixa o botão atrás da barra de navegação
+                .padding(horizontal = 24.dp, vertical = 48.dp),
             verticalArrangement = Arrangement.Bottom, // Alinha ao final da tela
             horizontalAlignment = Alignment.CenterHorizontally // Centraliza horizontalmente
         ) {
@@ -116,15 +117,8 @@ fun SplashScreen(onGetStartedClick: () -> Unit = {}) {
     }
 }
 
-// Composable que define a cor da status bar
+@Preview(showSystemUi = true)
 @Composable
-fun StatusTopBarColor() {
-    val systemUiController = rememberSystemUiController()
-    // Executa efeito colateral para aplicar a cor
-    SideEffect {
-        systemUiController.setStatusBarColor(
-            color = Color.Transparent, // Define a status bar como transparente
-            darkIcons = false // Ícones claros para fundo escuro
-        )
-    }
+private fun SplashScreenPreview() {
+    NewAppComposeTheme { SplashScreen() }
 }

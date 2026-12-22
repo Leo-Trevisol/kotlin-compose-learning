@@ -7,32 +7,36 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity // Classe base para activities com Jetpack Compose
 import androidx.activity.compose.setContent // Define o conteúdo da activity usando Compose
 import androidx.activity.enableEdgeToEdge // Permite que o conteúdo ocupe a tela toda
-import androidx.compose.foundation.Image // Componente para exibir imagens
 import androidx.compose.foundation.background // Permite aplicar cor de fundo
 import androidx.compose.foundation.layout.* // Componentes de layout como Column, Row, Spacer
 import androidx.compose.foundation.lazy.LazyColumn // Lista otimizada para muitos itens
 import androidx.compose.foundation.shape.RoundedCornerShape // Define cantos arredondados
 import androidx.compose.material3.* // Componentes de Material 3 como Button, Text, etc
 import androidx.compose.runtime.* // Gerenciamento de estado e efeitos colaterais
+import androidx.compose.runtime.saveable.rememberSaveable // Estado que sobrevive à rotação
 import androidx.compose.ui.Alignment // Alinhamento de componentes
 import androidx.compose.ui.Modifier // Modificador usado para configurar UI
 import androidx.compose.ui.graphics.Color // Cores
-import androidx.compose.ui.res.colorResource // Acessa cor do resources (colors.xml)
+import androidx.compose.ui.platform.LocalContext // Contexto da activity atual
 import androidx.compose.ui.res.painterResource // Acessa drawable como recurso
 import androidx.compose.ui.text.font.FontWeight // Peso da fonte (negrito, etc)
 import androidx.compose.ui.unit.dp // Define valores de dimensões (padding, size, etc)
 import androidx.compose.ui.unit.sp // Define valores de tamanho de fonte
-import androidx.compose.ui.platform.LocalContext // Contexto da activity atual
-import androidx.compose.ui.tooling.preview.Preview // Permite visualizar o Composable no preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.newappcompose.R // Acessa recursos como drawables, strings, cores
 import com.example.newappcompose.activities.search.SearchResultActivity // Tela de resultado de busca
-import com.example.newappcompose.domain.FlightModel // Modelo de voo
-import com.example.newappcompose.domain.LocationModel // Modelo de localidade
+import com.example.newappcompose.ui.theme.BrandBlue
+import com.example.newappcompose.ui.theme.BrandYellow
+import com.example.newappcompose.ui.theme.NewAppComposeTheme
 import com.example.newappcompose.viewmodel.MainViewModel // ViewModel principal
 import com.google.gson.Gson
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat // Para formatação de data
+import java.util.Calendar
 import java.util.Date // Para trabalhar com datas
 import java.util.Locale // Para definição de localização da data
+import java.util.TimeZone
 
 // Activity principal do dashboard
 class DashboardActivity : ComponentActivity() {
@@ -40,7 +44,9 @@ class DashboardActivity : ComponentActivity() {
         super.onCreate(savedInstanceState) // Chama a função da superclasse
         enableEdgeToEdge() // Usa o espaço total da tela
         setContent {
-            MainScreen() // Define o conteúdo como a tela principal
+            NewAppComposeTheme {
+                MainScreen() // Define o conteúdo como a tela principal
+            }
         }
     }
 }
@@ -51,7 +57,7 @@ fun YellowTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text, // Define o texto
         fontWeight = FontWeight.SemiBold, // Define o peso da fonte
-        color = colorResource(id = R.color.lightPurple), // Define a cor do texto
+        color = BrandBlue, // Define a cor do texto
         modifier = modifier // Modificador customizável
     )
 }
@@ -78,158 +84,176 @@ fun PassengerSelector(
             verticalAlignment = Alignment.CenterVertically, // Alinha verticalmente ao centro
             modifier = Modifier.fillMaxWidth() // Ocupa largura total
         ) {
-            // Seletor de adultos
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f) // Ocupa metade da largura disponível
-                    .background(
-                        color = colorResource(id = R.color.lightPurple),
-                        shape = RoundedCornerShape(8.dp)
-                    ) // Fundo roxo com cantos arredondados
-                    .padding(horizontal = 8.dp, vertical = 4.dp) // Padding interno
-            ) {
-                IconButton(
-                    onClick = { if (adultCount > 0) onAdultCountChange(adultCount - 1) }, // Diminui adultos se maior que 0
-                    modifier = Modifier.padding(end = 4.dp) // Espaço à direita
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_minus), // Ícone de menos
-                        contentDescription = "Diminuir Adultos", // Descrição para acessibilidade
-                        tint = colorResource(id = R.color.orange), // Cor laranja
-                        modifier = Modifier.size(16.dp) // Tamanho do ícone
-                    )
-                }
-                Text(
-                    text = "Adultos ",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = Color.White
-                )
-                Text(
-                    text = "$adultCount",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = Color.White
-                )
-                IconButton(
-                    onClick = { onAdultCountChange(adultCount + 1) }, // Aumenta número de adultos
-                    modifier = Modifier.padding(start = 4.dp) // Espaço à esquerda
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_plus), // Ícone de mais
-                        contentDescription = "Aumentar Adultos", // Descrição acessível
-                        tint = colorResource(id = R.color.orange), // Cor do ícone
-                        modifier = Modifier.size(16.dp) // Tamanho do ícone
-                    )
-                }
-            }
-
+            // Antes, adultos e crianças tinham ~60 linhas duplicadas. Agora é um componente só.
+            CounterBox(
+                label = "Adultos",
+                count = adultCount,
+                minimum = 1, // pelo menos 1 adulto
+                onCountChange = onAdultCountChange,
+                modifier = Modifier.weight(1f)
+            )
             Spacer(modifier = Modifier.width(8.dp)) // Espaço entre adulto e criança
+            CounterBox(
+                label = "Crianças",
+                count = childCount,
+                minimum = 0,
+                onCountChange = onChildCountChange,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
 
-            // Seletor de crianças
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f) // Ocupa metade da largura
-                    .background(
-                        color = colorResource(id = R.color.lightPurple),
-                        shape = RoundedCornerShape(8.dp)
-                    ) // Fundo roxo com cantos arredondados
-                    .padding(horizontal = 8.dp, vertical = 4.dp) // Espaçamento interno
-            ) {
-                IconButton(
-                    onClick = { if (childCount > 0) onChildCountChange(childCount - 1) }, // Diminui número de crianças
-                    modifier = Modifier.padding(end = 4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_minus), // Ícone de menos
-                        contentDescription = "Diminuir Crianças", // Descrição acessível
-                        tint = colorResource(id = R.color.orange), // Cor do ícone
-                        modifier = Modifier.size(16.dp) // Tamanho fixo do ícone
-                    )
-                }
+/** Caixa com "−  Rótulo N  +" (stateless: o valor vem de fora). */
+@Composable
+private fun CounterBox(
+    label: String,
+    count: Int,
+    minimum: Int,
+    onCountChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    maximum: Int = 9
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .background(color = BrandBlue, shape = RoundedCornerShape(8.dp)) // Fundo azul arredondado
+            .padding(horizontal = 4.dp, vertical = 4.dp) // Padding interno
+    ) {
+        IconButton(onClick = { onCountChange(count - 1) }, enabled = count > minimum) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_minus), // Ícone de menos
+                contentDescription = "Diminuir $label", // Descrição para acessibilidade
+                tint = BrandYellow,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Text(
+            text = "$label $count",
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = Color.White,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = { onCountChange(count + 1) }, enabled = count < maximum) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_plus), // Ícone de mais
+                contentDescription = "Aumentar $label",
+                tint = BrandYellow,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+/** Botão que abre o seletor de data e mostra a data escolhida. */
+@Composable
+private fun DateButton(title: String, date: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        YellowTitle(text = title)
+        Button(
+            onClick = onClick,
+            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue, contentColor = Color.White),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Crianças ",
-                    fontWeight = FontWeight.Bold,
+                    text = date.ifEmpty { "Selecionar" },
                     fontSize = 14.sp,
-                    color = Color.White
-                )
-                Text(
-                    text = "$childCount",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = Color.White
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
                 )
-                IconButton(
-                    onClick = { onChildCountChange(childCount + 1) }, // Aumenta número de crianças
-                    modifier = Modifier.padding(start = 4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_plus),
-                        contentDescription = "Aumentar Crianças",
-                        tint = colorResource(id = R.color.orange),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_calendar),
+                    contentDescription = null,
+                    tint = BrandYellow,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
 }
 
+/** Datas antes de hoje não podem ser escolhidas. */
+@OptIn(ExperimentalMaterial3Api::class)
+private object FutureDates : SelectableDates {
+    private val todayUtcMillis: Long
+        get() = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= todayUtcMillis
+}
+
+/** DatePickerDialog reutilizável (antes eram dois blocos quase idênticos). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DatePickerModal(state: DatePickerState, onDismiss: () -> Unit) {
+    DatePickerDialog(
+        onDismissRequest = onDismiss, // clicar fora ou "voltar" fecha
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Confirmar") } },
+        dismissButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis = null // cancelar desfaz a escolha
+                onDismiss()
+            }) { Text("Cancelar") }
+        }
+    ) {
+        DatePicker(state = state)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class) // Indica que estamos usando APIs experimentais do Material3
 @Composable // Indica que esta função é um componente de UI
-fun MainScreen() {
+fun MainScreen(viewModel: MainViewModel = viewModel()) {
+    // ViewModel de verdade: sobrevive à rotação e cancela o listener do Firebase quando a tela morre
+    val locationsState by viewModel.locations.collectAsStateWithLifecycle()
+    val locationNames = remember(locationsState.locations) { locationsState.locations.map { it.Name } }
 
-    val locations =
-        remember { mutableStateListOf<LocationModel>() } // Lista reativa com as localidades disponíveis
-    val viewModel = MainViewModel() // ViewModel que carrega os dados da tela
-    var showLocationLoading by remember { mutableStateOf(true) } // Indica se os locais ainda estão sendo carregados
-
-    var from by remember { mutableStateOf("") } // Local de origem selecionado
-    var to by remember { mutableStateOf("") } // Local de destino selecionado
-    var adultPassenger by remember { mutableStateOf(1) } // Número de adultos
-    var childPassenger by remember { mutableStateOf(0) } // Número de crianças
-    var departureDate by remember { mutableStateOf("") } // Data de partida
-    var returnDate by remember { mutableStateOf("") } // Data de retorno
-    var classes by remember { mutableStateOf("") } // Classe selecionada
+    var from by rememberSaveable { mutableStateOf<String?>(null) } // Origem selecionada
+    var to by rememberSaveable { mutableStateOf<String?>(null) } // Destino selecionado
+    var adultPassenger by rememberSaveable { mutableIntStateOf(1) } // Número de adultos
+    var childPassenger by rememberSaveable { mutableIntStateOf(0) } // Número de crianças
+    var classes by rememberSaveable { mutableStateOf<String?>(null) } // Classe selecionada
     var showDepartureDatePicker by remember { mutableStateOf(false) } // Exibe seletor de data de partida
     var showReturnDatePicker by remember { mutableStateOf(false) } // Exibe seletor de data de retorno
+    var isSearching by remember { mutableStateOf(false) } // Mostra "Procurando..." no botão
     val context = LocalContext.current // Obtém o contexto atual da Activity
-    var flights by remember { mutableStateOf<List<FlightModel>>(emptyList()) } // Lista de voos encontrados
+    val scope = rememberCoroutineScope() // Para chamar a busca (suspend) a partir do clique
 
-    LaunchedEffect(Unit) {
-        viewModel.loadLocations().observeForever { result ->
-            locations.clear() // Limpa lista atual
-            locations.addAll(result) // Adiciona as localizações recebidas
-            showLocationLoading = false // Finaliza loading
-            if (locations.isNotEmpty()) {
-                from = locations[0].Name // Define o local de partida padrão
-                to = if (locations.size > 1) locations[1].Name
-                    ?: "" else "" // Define o destino padrão
-            }
-        }
-    }
-    val departureDatePickerState = rememberDatePickerState() // Estado do seletor de data de partida
-    val returnDatePickerState = rememberDatePickerState() // Estado do seletor de data de retorno
+    val departureDatePickerState = rememberDatePickerState(selectableDates = FutureDates)
+    val returnDatePickerState = rememberDatePickerState(selectableDates = FutureDates)
 
+    // O DatePicker devolve milissegundos em UTC → formatamos em UTC para não "voltar um dia"
     val dateFormatter = remember {
-        SimpleDateFormat(
-            "dd/MM/yyyy",
-            Locale.getDefault()
-        )
-    } // Formata datas no padrão BR
+        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    }
+    // Datas derivadas direto do estado do picker (antes eram copiadas com LaunchedEffect)
+    val departureMillis = departureDatePickerState.selectedDateMillis
+    val returnMillis = returnDatePickerState.selectedDateMillis
+    val departureDate = departureMillis?.let { dateFormatter.format(Date(it)) }.orEmpty()
+    val returnDate = returnMillis?.let { dateFormatter.format(Date(it)) }.orEmpty()
 
-    LaunchedEffect(departureDatePickerState.selectedDateMillis) {
-        departureDatePickerState.selectedDateMillis?.let {
-            departureDate = dateFormatter.format(Date(it)) // Atualiza a string da data de partida
+    // Mostra erro ao carregar as localidades (antes o app fechava por causa do TODO())
+    LaunchedEffect(locationsState.errorMessage) {
+        locationsState.errorMessage?.let {
+            Toast.makeText(context, "Erro ao carregar localidades: $it", Toast.LENGTH_LONG).show()
         }
     }
 
-    LaunchedEffect(returnDatePickerState.selectedDateMillis) {
-        returnDatePickerState.selectedDateMillis?.let {
-            returnDate = dateFormatter.format(Date(it)) // Atualiza a string da data de retorno
-        }
+    /** Retorna a primeira mensagem de erro do formulário, ou null se estiver tudo certo. */
+    fun validationError(): String? = when {
+        from == null || to == null -> "Selecione origem e destino."
+        from == to -> "Origem e destino não podem ser iguais."
+        adultPassenger < 1 -> "É necessário pelo menos 1 adulto."
+        departureMillis == null -> "Selecione a data de partida."
+        returnMillis == null -> "Selecione a data de retorno."
+        returnMillis < departureMillis -> "A volta não pode ser antes da ida."
+        classes == null -> "Selecione a classe desejada."
+        else -> null
     }
 
     Scaffold(
@@ -239,7 +263,7 @@ fun MainScreen() {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize() // Ocupa toda a tela
-                .background(colorResource(id = R.color.lightPurple)) // Cor de fundo roxa
+                .background(BrandBlue) // Cor de fundo
                 .padding(paddingValues) // Adiciona padding interno do Scaffold
         ) {
 
@@ -251,262 +275,114 @@ fun MainScreen() {
                 Column(
                     modifier = Modifier
                         .padding(all = 16.dp) // Padding externo
-                        .background(
-                            color = colorResource(id = R.color.white), // Fundo branco
-                            shape = RoundedCornerShape(16.dp) // Cantos arredondados
-                        )
+                        .background(color = Color.White, shape = RoundedCornerShape(16.dp))
                         .fillMaxWidth() // Ocupa largura total
                         .padding(16.dp) // Padding interno
                 ) {
 
                     DropDownList(
-                        items = locations.map { it.Name }, // Lista de nomes de localidades
-                        loadingIcon = painterResource(id = R.drawable.ic_airplane), // Ícone de avião
-                        hint = "Selecione a partida", // Texto placeholder
-                        iconTint = colorResource(id = R.color.orange), // Cor do ícone
-                        showLocationLoading = showLocationLoading, // Mostra spinner se estiver carregando
-                        onItemSelected = { selected ->
-                            from = selected // Atualiza a origem
-                        }
+                        items = locationNames,
+                        selectedItem = from,
+                        icon = painterResource(id = R.drawable.ic_airplane),
+                        hint = "Selecione a partida",
+                        isLoading = locationsState.isLoading,
+                        onItemSelected = { from = it }
                     )
 
                     DropDownList(
-                        items = locations.map { it.Name },
-                        loadingIcon = painterResource(id = R.drawable.ic_airplane),
+                        items = locationNames,
+                        selectedItem = to,
+                        icon = painterResource(id = R.drawable.ic_airplane),
                         hint = "Selecione o destino",
-                        iconTint = colorResource(id = R.color.orange),
-                        showLocationLoading = showLocationLoading,
-                        onItemSelected = { selected ->
-                            to = selected // Atualiza destino
-                        }
+                        isLoading = locationsState.isLoading,
+                        onItemSelected = { to = it }
                     )
 
                     PassengerSelector(
-                        adultCount = adultPassenger, // Passa o número atual de adultos
-                        childCount = childPassenger, // Passa o número atual de crianças
-                        onAdultCountChange = { adultPassenger = it }, // Atualiza estado
+                        adultCount = adultPassenger,
+                        childCount = childPassenger,
+                        onAdultCountChange = { adultPassenger = it },
                         onChildCountChange = { childPassenger = it }
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp)) // Espaço vertical
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Row(modifier = Modifier.fillMaxWidth()) {
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            YellowTitle(text = "Data de partida") // Título da seção
-                            Button(
-                                onClick = { showDepartureDatePicker = true }, // Abre o DatePicker
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colorResource(id = R.color.lightPurple),
-                                    contentColor = Color.White
-                                ),
-                                modifier = Modifier.fillMaxWidth(), // Ocupa largura total
-                                shape = RoundedCornerShape(8.dp) // Cantos arredondados
-                            ) {
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = if (departureDate.isEmpty()) "Selecionar" else departureDate, // Mostra data ou "Selecionar"
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        modifier = Modifier.weight(1f) // Ocupa espaço restante
-                                    )
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_calendar),
-                                        contentDescription = "Ícone de calendário",
-                                        tint = colorResource(id = R.color.orange),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp)) // Espaço entre colunas
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            YellowTitle(text = "Data de retorno")
-                            Button(
-                                onClick = { showReturnDatePicker = true },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colorResource(id = R.color.lightPurple),
-                                    contentColor = Color.White
-                                ),
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = if (returnDate.isEmpty()) "Selecionar" else returnDate,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_calendar),
-                                        contentDescription = "Ícone de calendário",
-                                        tint = colorResource(id = R.color.orange),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
+                        DateButton(
+                            title = "Data de partida",
+                            date = departureDate,
+                            onClick = { showDepartureDatePicker = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        DateButton(
+                            title = "Data de retorno",
+                            date = returnDate,
+                            onClick = { showReturnDatePicker = true },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp)) // Espaçamento inferior
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     DropDownList(
-                        items = listOf(
-                            "Classe Econômica",
-                            "Classe Executiva",
-                            "Primeira Classe"
-                        ), // Opções de classe
-                        loadingIcon = painterResource(id = R.drawable.ic_bell), // Ícone decorativo
-                        hint = "Selecione a Classe",
-                        iconTint = colorResource(id = R.color.orange),
-                        showLocationLoading = false,
-                        onItemSelected = { selected ->
-                            classes = selected // Atualiza a classe selecionada
-                        }
+                        items = listOf("Classe Econômica", "Classe Executiva", "Primeira Classe"),
+                        selectedItem = classes,
+                        icon = painterResource(id = R.drawable.ic_bell),
+                        hint = "Selecione a classe",
+                        onItemSelected = { classes = it }
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp)) // Espaçamento antes do botão
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     GradientButton(
+                        text = if (isSearching) "Procurando..." else "Procurar",
+                        enabled = !isSearching,
                         onClick = {
-
-                            // Validação
-                            if (from.isEmpty() || to.isEmpty()) {
-                                Toast.makeText(context, "Selecione origem e destino.", Toast.LENGTH_SHORT).show()
+                            val error = validationError()
+                            if (error != null) {
+                                Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
                                 return@GradientButton
                             }
+                            val origin = from ?: return@GradientButton
+                            val destination = to ?: return@GradientButton
 
-                            if (from == to) {
-                                Toast.makeText(context, "Origem e destino não podem ser iguais.", Toast.LENGTH_SHORT).show()
-                                return@GradientButton
+                            // A busca é suspend → roda numa coroutine ligada a esta tela
+                            scope.launch {
+                                isSearching = true
+                                viewModel.searchFlights(origin, destination)
+                                    .onSuccess { flights ->
+                                        if (flights.isEmpty()) {
+                                            Toast.makeText(context, "Não há voos disponíveis para os critérios selecionados.", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            val intent = Intent(context, SearchResultActivity::class.java).apply {
+                                                putExtra("from", origin)
+                                                putExtra("to", destination)
+                                                putExtra("numPassenger", adultPassenger + childPassenger)
+                                                putExtra("departureDate", departureDate)
+                                                putExtra("returnDate", returnDate)
+                                                putExtra("class", classes)
+                                                putExtra("flightsJson", Gson().toJson(flights)) // voos serializados em JSON
+                                            }
+                                            context.startActivity(intent)
+                                        }
+                                    }
+                                    .onFailure {
+                                        Toast.makeText(context, "Erro na busca: ${it.message}", Toast.LENGTH_LONG).show()
+                                    }
+                                isSearching = false
                             }
-
-                            if (adultPassenger < 1) {
-                                Toast.makeText(context, "É necessário pelo menos 1 adulto.", Toast.LENGTH_SHORT).show()
-                                return@GradientButton
-                            }
-
-                            if (departureDate.isEmpty()) {
-                                Toast.makeText(context, "Selecione a data de partida.", Toast.LENGTH_SHORT).show()
-                                return@GradientButton
-                            }
-
-                            if (returnDate.isEmpty()) {
-                                Toast.makeText(context, "Selecione a data de retorno.", Toast.LENGTH_SHORT).show()
-                                return@GradientButton
-                            }
-
-                            if (classes.isEmpty()) {
-                                Toast.makeText(context, "Selecione a classe desejada.", Toast.LENGTH_SHORT).show()
-                                return@GradientButton
-                            }
-
-                            viewModel.loadFiltered(from, to).observeForever { result ->
-                                flights = result // Atualiza lista de voos
-
-                                if (flights.isEmpty()) {
-                                    Toast.makeText(context, "Não há voos disponíveis para os critérios selecionados.", Toast.LENGTH_SHORT).show()
-                                    return@observeForever
-                                }
-
-                                val intent = Intent(context, SearchResultActivity::class.java).apply {
-                                    putExtra("from", from)
-                                    putExtra("to", to)
-                                    putExtra("numPassenger", adultPassenger + childPassenger)
-                                    putExtra("departureDate", departureDate)
-                                    putExtra("returnDate", returnDate)
-                                    putExtra("class", classes)
-
-                                    // Serializa os voos como JSON
-                                    val gson = Gson()
-                                    val flightsJson = gson.toJson(flights)
-                                    putExtra("flightsJson", flightsJson)
-
-                                    // fromShort e toShort agora são ignorados — estarão no objeto FlightModel
-                                }
-
-                                context.startActivity(intent)
-                            }
-
-                        },
-                        text = "Procurar" // Texto do botão
+                        }
                     )
                 }
             }
         }
 
-        // Verifica se o seletor de data de partida deve ser exibido
         if (showDepartureDatePicker) {
-            DatePickerDialog(
-                // Ação ao clicar fora do diálogo ou pressionar "voltar"
-                onDismissRequest = { showDepartureDatePicker = false },
-                // Botão de confirmação
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            showDepartureDatePicker = false // Fecha o diálogo ao confirmar
-                        }
-                    ) {
-                        Text("Confirmar") // Texto exibido no botão de confirmação
-                    }
-                },
-                // Botão de cancelamento
-                dismissButton = {
-                    Button(
-                        onClick = {
-                            showDepartureDatePicker = false // Fecha o diálogo ao cancelar
-                        }
-                    ) {
-                        Text("Cancelar") // Texto exibido no botão de cancelamento
-                    }
-                }
-            ) {
-                DatePicker(state = departureDatePickerState) // Componente de seleção de data, vinculado ao estado da data de partida
-            }
+            DatePickerModal(state = departureDatePickerState, onDismiss = { showDepartureDatePicker = false })
         }
-
-        // Verifica se o seletor de data de retorno deve ser exibido
         if (showReturnDatePicker) {
-            DatePickerDialog(
-                // Ação ao clicar fora do diálogo ou pressionar "voltar"
-                onDismissRequest = { showReturnDatePicker = false },
-                // Botão de confirmação
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            showReturnDatePicker = false // Fecha o diálogo ao confirmar
-                        }
-                    ) {
-                        Text("Confirmar") // Texto exibido no botão de confirmação
-                    }
-                },
-                // Botão de cancelamento
-                dismissButton = {
-                    Button(
-                        onClick = {
-                            showReturnDatePicker = false // Fecha o diálogo ao cancelar
-                        }
-                    ) {
-                        Text("Cancelar") // Texto exibido no botão de cancelamento
-                    }
-                }
-            ) {
-                DatePicker(state = returnDatePickerState) // Componente de seleção de data, vinculado ao estado da data de retorno
-            }
+            DatePickerModal(state = returnDatePickerState, onDismiss = { showReturnDatePicker = false })
         }
     }
 }
-
-

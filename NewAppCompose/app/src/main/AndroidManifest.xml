@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Necessária para acessar o Firebase Realtime Database -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -12,39 +15,13 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.NewAppCompose"
         tools:targetApi="31">
-        <activity
-            android:name=".activities.ticket.TicketActivity"
-            android:exported="false"
-            android:label="@string/title_activity_ticket"
-            android:theme="@style/Theme.NewAppCompose" />
-        <activity
-            android:name=".activities.seat.SeatSelectionActivity"
-            android:exported="false"
-            android:label="@string/title_activity_seat_selection"
-            android:theme="@style/Theme.NewAppCompose" />
-        <activity
-            android:name=".activities.search.SearchResultActivity"
-            android:exported="false"
-            android:label="@string/title_activity_search_result"
-            android:theme="@style/Theme.NewAppCompose" />
-        <activity
-            android:name=".activities.dashboards.DashboardActivity"
-            android:exported="false"
-            android:label="@string/title_activity_dashboard"
-            android:theme="@style/Theme.NewAppCompose" />
+
+        <!-- Fluxo: Splash → Dashboard (busca) → SearchResult → SeatSelection → Ticket -->
+
+        <!-- Única tela de entrada (antes havia DUAS Activities com LAUNCHER, o que criava
+             dois ícones do app; a MainActivity vazia foi removida). -->
         <activity
             android:name=".activities.splash.SplashActivity"
-            android:exported="true"
-            android:label="@string/title_activity_splash"
-            android:theme="@style/Theme.NewAppCompose">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.NewAppCompose">
@@ -54,6 +31,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".activities.dashboards.DashboardActivity"
+            android:exported="false"
+            android:label="@string/title_activity_dashboard"
+            android:theme="@style/Theme.NewAppCompose" />
+        <activity
+            android:name=".activities.search.SearchResultActivity"
+            android:exported="false"
+            android:label="@string/title_activity_search_result"
+            android:theme="@style/Theme.NewAppCompose" />
+        <activity
+            android:name=".activities.seat.SeatSelectionActivity"
+            android:exported="false"
+            android:label="@string/title_activity_seat_selection"
+            android:theme="@style/Theme.NewAppCompose" />
+        <activity
+            android:name=".activities.ticket.TicketActivity"
+            android:exported="false"
+            android:label="@string/title_activity_ticket"
+            android:theme="@style/Theme.NewAppCompose" />
     </application>
 
 </manifest>

@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    id("com.google.gms.google-services")
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -40,17 +40,34 @@ android {
     }
 }
 
+// Dependências organizadas e sem duplicatas.
+// Removidas por não serem usadas no código: firebase-auth, firebase-firestore, play-services-auth,
+// accompanist-systemuicontroller (substituído por enableEdgeToEdge), coil, constraintlayout (Views)
+// e kotlin-stdlib explícito (o plugin do Kotlin já adiciona).
 dependencies {
-
+    // Core + Lifecycle
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)   // collectAsStateWithLifecycle
+    implementation(libs.androidx.lifecycle.viewmodel.compose) // viewModel()
     implementation(libs.androidx.activity.compose)
+
+    // Compose
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.constraintlayout.compose)
+
+    // Firebase Realtime Database (versão definida pelo BoM)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.database)
+
+    // Serialização dos voos entre Activities
+    implementation(libs.gson)
+
+    // Testes
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -58,30 +75,4 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.material3)
-    implementation(platform("com.google.firebase:firebase-bom:33.15.0"))
-    implementation ("com.google.firebase:firebase-auth-ktx")
-    implementation ("com.google.firebase:firebase-firestore-ktx")
-    implementation ("com.google.android.gms:play-services-auth:21.0.0")
-    implementation ("com.google.firebase:firebase-database-ktx:21.0.0")
-
-    implementation ("com.google.accompanist:accompanist-systemuicontroller:0.33.2-alpha")
-    implementation("androidx.constraintlayout:constraintlayout-compose:1.0.1")
-    implementation ("androidx.compose.material3:material3")
-    implementation ("com.google.code.gson:gson:2.10.1")
-
-
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.ui.test.junit4)
-    debugImplementation(libs.androidx.ui.tooling)
-    debugImplementation(libs.androidx.ui.test.manifest)
-
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
-    implementation("io.coil-kt:coil-compose:2.7.0")
 }

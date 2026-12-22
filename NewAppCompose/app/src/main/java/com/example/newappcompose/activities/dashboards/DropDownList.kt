@@ -5,7 +5,6 @@ package com.example.newappcompose.activities.dashboards
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,6 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -26,8 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -35,36 +35,65 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.newappcompose.R
+import com.example.newappcompose.ui.theme.BrandBlue
+import com.example.newappcompose.ui.theme.BrandYellow
 
-// Permite o uso de APIs experimentais do Material 3
+/**
+ * Menu suspenso (combo box) CONTROLADO.
+ *
+ * Mudanças em relação à versão anterior:
+ *  • O item selecionado agora vem de fora (`selectedItem`) — antes o componente guardava
+ *    o próprio estado, e a tela tinha valores padrão ("Los Angeles") que NÃO apareciam
+ *    no campo (ele mostrava "Selecione a partida" mesmo com algo escolhido).
+ *  • `loadingIcon: Any` virou `icon: Painter` (tipo correto, sem cast).
+ *  • O spinner de carregamento substitui o campo, em vez de aparecer embaixo dele.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DropDownList(
     items: List<String>,                // Lista de opções para o menu suspenso
-    loadingIcon: Any,                  // Ícone mostrado à esquerda do campo de texto
-    hint: String,                      // Texto exibido como dica (placeholder)
-    showLocationLoading: Boolean,     // Indica se o indicador de carregamento deve ser mostrado
-    onItemSelected: (String) -> Unit, // Callback chamado ao selecionar um item
-    iconTint: Color? = null           // Cor opcional do ícone
+    selectedItem: String?,              // Item selecionado (null = nada escolhido ainda)
+    icon: Painter,                      // Ícone mostrado à esquerda do campo de texto
+    hint: String,                       // Texto exibido quando nada foi escolhido
+    onItemSelected: (String) -> Unit,   // Callback chamado ao selecionar um item
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false,         // Mostra um indicador de carregamento no lugar do campo
+    iconTint: Color? = BrandYellow      // Cor opcional do ícone
 ) {
-    var expanded by remember { mutableStateOf(false) }           // Controla se o menu suspenso está expandido
-    var selectedItem by remember { mutableStateOf(hint) }        // Armazena o item atualmente selecionado
+    var expanded by remember { mutableStateOf(false) } // Controla se o menu está aberto
+
+    if (isLoading) {
+        Box(
+            modifier = modifier
+                .padding(top = 8.dp)
+                .fillMaxWidth()
+                .height(56.dp)
+                .background(BrandBlue, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = Color.White)
+        }
+        return
+    }
 
     // Container do menu suspenso
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-
-        // Campo de texto com borda para exibir o item selecionado
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier
+    ) {
+        // Campo somente leitura que exibe o item selecionado
         OutlinedTextField(
-            value = selectedItem,                     // Valor exibido no campo
-            onValueChange = { selectedItem = it },    // Atualiza valor (embora esteja em modo somente leitura)
-            readOnly = true,                          // Impede digitação direta
+            value = selectedItem ?: "",
+            onValueChange = {},
+            readOnly = true,
             modifier = Modifier
                 .padding(top = 8.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))                             // Borda arredondada
-                .background(colorResource(id = R.color.lightPurple))        // Fundo lilás
-                .menuAnchor(),                                              // Âncora do menu suspenso
-            placeholder = { // Dica quando o campo está vazio
+                .clip(RoundedCornerShape(10.dp))
+                .background(BrandBlue)
+                .menuAnchor(), // Âncora do menu suspenso (posiciona o menu logo abaixo do campo)
+            placeholder = {
                 Text(
                     text = hint,
                     color = Color.White.copy(alpha = 0.7f),
@@ -72,89 +101,64 @@ fun DropDownList(
                     fontWeight = FontWeight.Bold
                 )
             },
-            leadingIcon = { // Ícone à esquerda do campo
-                if (iconTint != null) {
-                    // Se houver cor definida, aplica o filtro de cor
-                    Image(
-                        painter = loadingIcon as? Painter ?: painterResource(id = R.drawable.ic_user),
-                        contentDescription = null,
-                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(iconTint)
-                    )
-                } else {
-                    // Caso contrário, exibe o ícone sem cor
-                    Image(
-                        painter = loadingIcon as? Painter ?: painterResource(id = R.drawable.ic_user),
-                        contentDescription = null
-                    )
-                }
+            leadingIcon = {
+                Image(
+                    painter = icon,
+                    contentDescription = null,
+                    colorFilter = iconTint?.let { ColorFilter.tint(it) }
+                )
             },
-            textStyle = TextStyle( // Estilo do texto no campo
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            colors = OutlinedTextFieldDefaults.colors( // Cores personalizadas do campo
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            textStyle = TextStyle(color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color.Transparent,
                 unfocusedBorderColor = Color.Transparent,
                 focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                unfocusedTextColor = Color.White,
+                focusedTrailingIconColor = Color.White,
+                unfocusedTrailingIconColor = Color.White
             )
         )
 
-        // Exibe indicador de carregamento se necessário
-        if (showLocationLoading) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .fillMaxWidth()
-                    .background(
-                        color = colorResource(id = R.color.lightPurple),
-                        shape = RoundedCornerShape(size = 10.dp)
-                    )
-                    .height(55.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator() // Spinner de carregamento
-            }
-        } else {
-            // Exibe o menu suspenso com as opções
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false } // Fecha ao clicar fora
-            ) {
-                items.forEach { item ->
-                    DropdownMenuItem(
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = item,
-                                    color = Color.Black,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        },
-                        onClick = {
-                            selectedItem = item      // Define item selecionado
-                            expanded = false         // Fecha o menu
-                            onItemSelected(item)     // Dispara o callback
-                        }
-                    )
-                }
+        // Menu com as opções
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false } // Fecha ao clicar fora
+        ) {
+            items.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(text = item, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                    onClick = {
+                        expanded = false      // Fecha o menu
+                        onItemSelected(item)  // Avisa quem chamou
+                    }
+                )
             }
         }
     }
 }
 
-// Função para exibir um preview do componente no Android Studio
+// Preview com e sem item selecionado
 @Preview(showBackground = true)
 @Composable
-fun DropDownListPreview() {
+private fun DropDownListPreview() {
     DropDownList(
-        items = listOf("NewYork", "Los Angeles"),                         // Lista de exemplo
-        loadingIcon = painterResource(id = R.drawable.ic_airplane),      // Ícone exemplo
-        hint = "Selecione a partida",                                    // Dica inicial
-        showLocationLoading = false,                                     // Sem carregamento
-        onItemSelected = {}                                              // Nenhuma ação no preview
+        items = listOf("New York", "Los Angeles"),
+        selectedItem = null,
+        icon = painterResource(id = R.drawable.ic_airplane),
+        hint = "Selecione a partida",
+        onItemSelected = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DropDownListSelectedPreview() {
+    DropDownList(
+        items = listOf("New York", "Los Angeles"),
+        selectedItem = "New York",
+        icon = painterResource(id = R.drawable.ic_airplane),
+        hint = "Selecione a partida",
+        onItemSelected = {}
     )
 }

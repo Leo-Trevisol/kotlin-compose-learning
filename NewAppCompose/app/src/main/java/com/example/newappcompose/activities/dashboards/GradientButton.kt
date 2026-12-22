@@ -2,6 +2,7 @@ package com.example.newappcompose.activities.dashboards
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,55 +12,63 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.newappcompose.R
+import com.example.newappcompose.ui.theme.BrandBlue
+import com.example.newappcompose.ui.theme.BrandBlueDark
 
-@Preview
+/**
+ * Botão com fundo em gradiente.
+ *
+ * Mudanças: recebe `modifier` (padrão do Compose — quem usa decide margens/tamanho)
+ * e `enabled`; o antigo parâmetro `padding: Int` foi substituído pelo modifier.
+ */
 @Composable
-fun GradientButton( // Botão com fundo em gradiente
-    onClick: () -> Unit = {}, // Ação ao clicar (padrão vazio)
-    text: String = "Pesquisar", // Texto do botão (padrão)
-    padding: Int = 0 // Padding externo (padrão zero)
+fun GradientButton(
+    onClick: () -> Unit, // Ação ao clicar
+    text: String, // Texto do botão
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
-    Button( // Componente botão
-        onClick = onClick, // Ação definida
-        modifier = Modifier
-            .fillMaxWidth() // Largura completa
-            .padding(all = padding.dp), // Padding externo definido
-        shape = RoundedCornerShape(size = 16.dp), // Bordas arredondadas
-        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent) // Fundo transparente
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(size = 16.dp),
+        contentPadding = PaddingValues(0.dp), // o Box interno cuida do espaçamento
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent
+        )
     ) {
         Box( // Container interno com gradiente
             modifier = Modifier
-                .background( // Fundo com gradiente
-                    brush = Brush.linearGradient( // Gradiente linear
-                        colors = listOf( // Lista de cores
-                            colorResource(id = R.color.purple), // Roxo
-                            colorResource(id = R.color.pink) // Rosa
-                        )
-                    ),
-                    shape = RoundedCornerShape(size = 50.dp) // Bordas muito arredondadas
+                .fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.6f) // visual "apagado" quando desabilitado
+                .background(
+                    brush = Brush.linearGradient(colors = listOf(BrandBlueDark, BrandBlue)),
+                    shape = RoundedCornerShape(size = 50.dp)
                 )
-                .fillMaxWidth() // Largura completa
-                .padding(vertical = 12.dp), // Padding vertical interno
-            contentAlignment = Alignment.Center // Centraliza conteúdo
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text( // Texto do botão
-                text = text, // Texto definido
-                color = Color.White, // Cor branca
-                fontWeight = FontWeight.Bold, // Negrito
-                fontSize = 18.sp // Tamanho da fonte
+            Text(
+                text = text,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
             )
         }
     }
 }
 
-
-
-
+@Preview
+@Composable
+private fun GradientButtonPreview() {
+    GradientButton(onClick = {}, text = "Pesquisar")
+}

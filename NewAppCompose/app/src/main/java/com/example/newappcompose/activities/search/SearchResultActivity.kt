@@ -10,136 +10,124 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.newappcompose.R
+import com.example.newappcompose.activities.seat.SeatSelectionActivity
 import com.example.newappcompose.domain.FlightModel
+import com.example.newappcompose.ui.theme.BrandBlue
+import com.example.newappcompose.ui.theme.BrandYellow
+import com.example.newappcompose.ui.theme.NewAppComposeTheme
+import com.example.newappcompose.ui.theme.SeatUnavailable
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.ui.platform.LocalContext
-import com.example.newappcompose.activities.seat.SeatSelectionActivity
-
+import java.util.Locale
 
 class SearchResultActivity : ComponentActivity() {
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val from = intent.getStringExtra("from") ?: ""
-        val to = intent.getStringExtra("to") ?: ""
-        val departureDate = intent.getStringExtra("departureDate") ?: ""
-        val flightClass = intent.getStringExtra("class") ?: ""
+        val from = intent.getStringExtra("from").orEmpty()
+        val to = intent.getStringExtra("to").orEmpty()
+        val departureDate = intent.getStringExtra("departureDate").orEmpty()
+        val numPassenger = intent.getIntExtra("numPassenger", 1)
 
-        val gson = Gson()
-        val flightsJson = intent.getStringExtra("flightsJson")
+        // Converte o JSON de volta para a lista de voos (lista vazia se algo vier errado)
         val type = object : TypeToken<List<FlightModel>>() {}.type
-        val flightsList: List<FlightModel> = gson.fromJson(flightsJson, type)
+        val flightsList: List<FlightModel> =
+            intent.getStringExtra("flightsJson")?.let { Gson().fromJson<List<FlightModel>>(it, type) }.orEmpty()
 
         setContent {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colorResource(id = R.color.pink)) // Fundo igual ao restante
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                // Topo com botão de voltar e título, sem sombra, direto
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(onClick = { finish() }) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Voltar",
-                            tint = colorResource(id = R.color.white) // ícone branco como na imagem
-                        )
+            NewAppComposeTheme {
+                SearchResultScreen(
+                    from = from,
+                    to = to,
+                    flights = flightsList,
+                    onBack = { finish() },
+                    onFlightClick = { flight ->
+                        val intent = Intent(this, SeatSelectionActivity::class.java).apply {
+                            putExtra("flight", Gson().toJson(flight)) // Passa o voo como JSON
+                            putExtra("from", from)
+                            putExtra("to", to)
+                            putExtra("departureDate", departureDate)
+                            putExtra("numPassenger", numPassenger) // antes não era repassado
+                        }
+                        startActivity(intent)
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Resultado da pesquisa",
-                        color = colorResource(id = R.color.white),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Lista de voos
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxSize()
-                ) {
-                    items(flightsList.size) { index ->
-                        FlightCardStyled(
-                            from = from,
-                            to = to,
-                            departureDate = departureDate,
-                            flight = flightsList[index]
-                        )
-                    }
-                }
+                )
             }
         }
-
-
     }
 }
 
-
+/** Tela de resultados — stateless (recebe a lista e os callbacks). */
 @Composable
-fun FlightCardStyled(
+fun SearchResultScreen(
     from: String,
     to: String,
-    departureDate: String,
-    flight: FlightModel
+    flights: List<FlightModel>,
+    onBack: () -> Unit,
+    onFlightClick: (FlightModel) -> Unit
 ) {
-    val context = LocalContext.current
-
     Column(
         modifier = Modifier
-            .background(colorResource(id = R.color.white), shape = RoundedCornerShape(16.dp))
-            .padding(16.dp)
-            .fillMaxWidth()
-            .clickable {
-                val intent = Intent(context, SeatSelectionActivity::class.java).apply {
-                    putExtra("flight", Gson().toJson(flight)) // Passa o voo como JSON
-                    putExtra("from", from)
-                    putExtra("to", to)
-                    putExtra("departureDate", departureDate)
-                }
-                context.startActivity(intent)
-            }
+            .fillMaxSize()
+            .background(BrandBlue)
+            .systemBarsPadding() // antes o topo ficava atrás da status bar (edge-to-edge sem insets)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-   //      Exibe a logo da companhia aérea
+        // Topo com botão de voltar e título
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text("Resultado da pesquisa", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("$from → $to • ${flights.size} voo(s)", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Lista de voos (com key para o Compose identificar cada item)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+            items(flights, key = { it.id }) { flight ->
+                FlightCardStyled(flight = flight, onClick = { onFlightClick(flight) })
+            }
+        }
+    }
+}
+
+@Composable
+fun FlightCardStyled(flight: FlightModel, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White, shape = RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+    ) {
+        // Logo da companhia aérea
         Image(
-            painter = when (flight.airlineName.lowercase()) {
-                "delta airlines" -> painterResource(id = R.drawable.logo_delta)
-                "american airlines" -> painterResource(id = R.drawable.logo_american)
-                "british airways" -> painterResource(id = R.drawable.logo_british)
-                else -> painterResource(id = R.drawable.ic_airplane)
-            },
-            contentDescription = null,
+            painter = painterResource(id = airlineLogo(flight.airlineName)),
+            contentDescription = flight.airlineName,
             modifier = Modifier
                 .height(32.dp)
                 .align(Alignment.CenterHorizontally)
@@ -147,29 +135,22 @@ fun FlightCardStyled(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Linha com origem e destino
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        // Linha com origem, duração e destino
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = flight.from, fontSize = 12.sp)
                 Text(text = flight.fromShort, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
-
             Spacer(modifier = Modifier.weight(1f))
-
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = flight.arriveTime, fontSize = 12.sp, color = colorResource(id = R.color.grey))
+                Text(text = flight.arriveTime, fontSize = 12.sp, color = SeatUnavailable)
                 Image(
                     painter = painterResource(id = R.drawable.ic_airplane),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
             }
-
             Spacer(modifier = Modifier.weight(1f))
-
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = flight.to, fontSize = 12.sp)
                 Text(text = flight.toShort, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -178,34 +159,42 @@ fun FlightCardStyled(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Classe e Preço na mesma linha
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_seat),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = flight.classSeat,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colorResource(id = R.color.orange)
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Text(
-                text = "$ " + String.format("%.2f", flight.price),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+        // Classe e preço na mesma linha
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_seat),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
             )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(text = flight.classSeat, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = BrandYellow)
+            Spacer(modifier = Modifier.weight(1f))
+            Text(text = formatPrice(flight.price), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
+    }
+}
 
+/** Escolhe a logo pelo nome da companhia (antes estava dentro do Composable). */
+fun airlineLogo(airlineName: String): Int = when (airlineName.lowercase()) {
+    "delta airlines" -> R.drawable.logo_delta
+    "american airlines" -> R.drawable.logo_american
+    "british airways" -> R.drawable.logo_british
+    else -> R.drawable.ic_airplane
+}
+
+/** Formata o preço sempre do mesmo jeito em todas as telas (antes: "$" aqui e "R$" no bilhete). */
+fun formatPrice(value: Double): String = String.format(Locale.US, "US$ %.2f", value)
+
+@Preview(showBackground = true)
+@Composable
+private fun FlightCardPreview() {
+    NewAppComposeTheme {
+        FlightCardStyled(
+            flight = FlightModel(
+                id = 1, airlineName = "Delta Airlines", arriveTime = "2h 45m", classSeat = "Business class",
+                from = "New York", fromShort = "JFK", to = "Los Angeles", toShort = "LAX", price = 170.6
+            ),
+            onClick = {}
+        )
     }
 }

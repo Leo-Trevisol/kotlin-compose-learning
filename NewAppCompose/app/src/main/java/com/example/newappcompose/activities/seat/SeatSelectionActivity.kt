@@ -1,31 +1,40 @@
 package com.example.newappcompose.activities.seat
 
 // Importações necessárias
-import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.newappcompose.R
 import com.example.newappcompose.activities.dashboards.GradientButton
+import com.example.newappcompose.activities.search.formatPrice
 import com.example.newappcompose.activities.ticket.TicketActivity
 import com.example.newappcompose.domain.FlightModel
+import com.example.newappcompose.ui.theme.BrandSkyBlue
+import com.example.newappcompose.ui.theme.BrandYellow
+import com.example.newappcompose.ui.theme.NewAppComposeTheme
+import com.example.newappcompose.ui.theme.SeatAvailable
+import com.example.newappcompose.ui.theme.SeatUnavailable
 import com.google.gson.Gson
 
 // Activity que exibe a seleção de assentos
@@ -34,179 +43,211 @@ class SeatSelectionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // Recupera os dados passados pela intent
-        val flightJson = intent.getStringExtra("flight") // Voo em JSON
-        val flight = Gson().fromJson(flightJson, FlightModel::class.java) // Converte em objeto
+        val flight = Gson().fromJson(intent.getStringExtra("flight"), FlightModel::class.java) ?: FlightModel()
+        val from = intent.getStringExtra("from").orEmpty()
+        val to = intent.getStringExtra("to").orEmpty()
+        val departureDate = intent.getStringExtra("departureDate").orEmpty()
+        val numPassenger = intent.getIntExtra("numPassenger", 1)
 
-        val from = intent.getStringExtra("from") ?: "" // Aeroporto de origem
-        val to = intent.getStringExtra("to") ?: "" // Aeroporto de destino
-        val departureDate = intent.getStringExtra("departureDate") ?: "" // Data do voo
-
-        // Define o conteúdo da tela com Compose
         setContent {
-            SeatSelectionScreen(flight, from, to, departureDate)
+            NewAppComposeTheme {
+                SeatSelectionScreen(
+                    flight = flight,
+                    maxSeats = numPassenger,
+                    onBack = { finish() },
+                    onConfirm = { seats ->
+                        val intent = Intent(this, TicketActivity::class.java).apply {
+                            putExtra("flight", Gson().toJson(flight))
+                            putExtra("from", from)
+                            putExtra("to", to)
+                            putExtra("date", departureDate)
+                            putExtra("seats", seats.joinToString(", "))
+                            putExtra("seatCount", seats.size)
+                        }
+                        startActivity(intent)
+                    }
+                )
+            }
         }
     }
 }
 
-// Composable que exibe a tela de seleção de assentos
-@SuppressLint("ContextCastToActivity")
+private val SEAT_LETTERS = listOf('A', 'B', 'C', 'D', 'E', 'F') // colunas do avião (A–C | corredor | D–F)
+private val ROW_NUMBERS = 1..10                                  // fileiras
+
+/**
+ * Tela de seleção de assentos.
+ *
+ * Melhorias:
+ *  • Assentos ocupados agora vêm do próprio voo (flight.reservedSeats) — antes eram fixos ("C6","D6","E6").
+ *  • Limite de assentos = número de passageiros escolhido no Dashboard.
+ *  • Não deixa confirmar sem escolher assento; mostra o total a pagar.
+ *  • A tela rola (antes, em celulares menores, o botão ficava fora da tela).
+ *  • Nomes claros: SEAT_LETTERS/ROW_NUMBERS (antes "rows" guardava letras e "cols" números).
+ */
 @Composable
 fun SeatSelectionScreen(
     flight: FlightModel,
-    from: String,
-    to: String,
-    departureDate: String
+    maxSeats: Int,
+    onBack: () -> Unit,
+    onConfirm: (List<String>) -> Unit
 ) {
-    val rows = ('A'..'F') // Letras das fileiras (linhas)
-    val cols = (1..10) // Números das colunas
-    val selectedSeats = remember { mutableStateListOf<String>() } // Lista de assentos selecionados
-    val unavailableSeats = listOf("C6", "D6", "E6") // Assentos indisponíveis
-    val activity = LocalContext.current as? Activity // Referência à activity atual
-    val context = LocalContext.current // Contexto atual
+    val context = LocalContext.current
+    val selectedSeats = remember { mutableStateListOf<String>() }
+    val unavailableSeats = remember(flight.reservedSeats) {
+        flight.reservedSeats.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
 
-    // Coluna principal da tela
     Column(
         modifier = Modifier
-            .fillMaxSize() // Ocupa toda a tela
-            .background(Color(0xFF38B6FF)) // Cor de fundo azul
-            .padding(16.dp), // Padding interno
-        horizontalAlignment = Alignment.CenterHorizontally // Alinha horizontalmente ao centro
+            .fillMaxSize()
+            .background(BrandSkyBlue)
+            .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Barra superior com botão de voltar
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // Botão que finaliza a activity atual
-            IconButton(onClick = { activity?.finish() }) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack, // Ícone de seta
-                    contentDescription = "Voltar",
-                    tint = Color.White // Cor branca
-                )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White)
             }
-            Spacer(modifier = Modifier.width(8.dp)) // Espaço entre ícone e texto
-            Text(
-                text = "Selecionar assentos",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Selecionar assentos", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
 
-        Spacer(modifier = Modifier.height(16.dp)) // Espaço abaixo do título
-
-        // Texto de instrução
-        Text("Escolha os assentos", fontSize = 20.sp, color = Color.White)
-
-        Spacer(modifier = Modifier.height(16.dp)) // Espaço abaixo do texto
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            "Escolha até $maxSeats assento(s) • ${selectedSeats.size}/$maxSeats",
+            fontSize = 16.sp,
+            color = Color.White
+        )
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Caixa indicando a frente do avião
         Box(
             modifier = Modifier
                 .width(180.dp)
                 .height(40.dp)
-                .background(
-                    color = Color.White.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                ),
-            contentAlignment = Alignment.Center // Alinha o conteúdo ao centro
+                .background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "Frente do avião ✈️",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
-            )
+            Text("Frente do avião ✈️", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         }
 
-        Spacer(modifier = Modifier.height(12.dp)) // Espaço abaixo da frente do avião
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Geração das fileiras e colunas de assentos
-        cols.forEach { col ->
-            // Adiciona espaço extra entre colunas 5 e 6 (para simular o corredor)
-            if (col == 6) {
-                Spacer(modifier = Modifier.height(12.dp))
-            }
+        // Mapa de assentos: uma Row por fileira
+        ROW_NUMBERS.forEach { row ->
+            if (row == 6) Spacer(modifier = Modifier.height(12.dp)) // saída de emergência no meio
 
             Row(horizontalArrangement = Arrangement.Center) {
-                rows.forEachIndexed { index, row ->
-                    val seatId = "$row$col" // Ex: A1, B2...
-                    val isSelected = seatId in selectedSeats // Verifica se está selecionado
-                    val isUnavailable = seatId in unavailableSeats // Verifica se está indisponível
+                SEAT_LETTERS.forEachIndexed { index, letter ->
+                    if (index == 3) Spacer(modifier = Modifier.width(16.dp)) // corredor entre C e D
 
-                    // Adiciona espaço entre colunas C e D (corredor central)
-                    if (index == 3) {
-                        Spacer(modifier = Modifier.width(16.dp))
-                    }
-
-                    // Assento individual
-                    Box(
-                        modifier = Modifier
-                            .padding(4.dp) // Espaço ao redor do assento
-                            .size(40.dp) // Tamanho do quadrado do assento
-                            .background(
-                                when {
-                                    isUnavailable -> Color.LightGray // Indisponível
-                                    isSelected -> Color.Yellow // Selecionado
-                                    else -> Color.Green // Disponível
-                                },
-                                shape = RoundedCornerShape(4.dp)
-                            )
-                            .clickable(enabled = !isUnavailable) { // Clique só se disponível
-                                if (isSelected) selectedSeats.remove(seatId) // Remove da seleção
-                                else selectedSeats.add(seatId) // Adiciona à seleção
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = seatId, fontSize = 12.sp, color = Color.Black) // Texto do assento
-                    }
+                    val seatId = "$letter$row" // Ex: A1, B2...
+                    Seat(
+                        seatId = seatId,
+                        isSelected = seatId in selectedSeats,
+                        isUnavailable = seatId in unavailableSeats,
+                        onClick = {
+                            when {
+                                seatId in selectedSeats -> selectedSeats.remove(seatId)
+                                selectedSeats.size < maxSeats -> selectedSeats.add(seatId)
+                                else -> Toast.makeText(context, "Você já escolheu $maxSeats assento(s).", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp)) // Espaço abaixo dos assentos
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Legenda de cores
         Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-            LegendBox(Color.Green, "Disponível")
-            LegendBox(Color.Yellow, "Selecionado")
-            LegendBox(Color.LightGray, "Indisponível")
+            LegendBox(SeatAvailable, "Disponível")
+            LegendBox(BrandYellow, "Selecionado")
+            LegendBox(SeatUnavailable, "Ocupado")
         }
 
-        Spacer(modifier = Modifier.height(16.dp)) // Espaço abaixo da legenda
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (selectedSeats.isNotEmpty()) {
+            Text(
+                "Total: ${formatPrice(flight.price * selectedSeats.size)}",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         // Botão para confirmar assentos
         GradientButton(
             onClick = {
-                // Cria intent para abrir a tela do ticket
-                val intent = Intent(context, TicketActivity::class.java).apply {
-                    putExtra("flight", Gson().toJson(flight)) // Voo em JSON
-                    putExtra("from", from)
-                    putExtra("to", to)
-                    putExtra("date", departureDate)
-                    putExtra("seats", selectedSeats.joinToString(",")) // Converte lista em string
-                    putExtra("barcode", "321654687") // Pode ser gerado dinamicamente
+                if (selectedSeats.isEmpty()) {
+                    Toast.makeText(context, "Escolha pelo menos um assento.", Toast.LENGTH_SHORT).show()
+                } else {
+                    onConfirm(selectedSeats.sorted())
                 }
-                context.startActivity(intent) // Inicia a nova Activity
             },
-            text = "Confirmar assentos", // Texto do botão
-            padding = 0
+            text = "Confirmar assentos"
         )
     }
 }
 
-// Componente que mostra uma bolinha de legenda com texto ao lado
+/** Um assento individual (extraído para deixar o mapa legível). */
+@Composable
+private fun Seat(seatId: String, isSelected: Boolean, isUnavailable: Boolean, onClick: () -> Unit) {
+    val status = when {
+        isUnavailable -> "ocupado"
+        isSelected -> "selecionado"
+        else -> "disponível"
+    }
+    Box(
+        modifier = Modifier
+            .padding(4.dp)
+            .size(40.dp)
+            .background(
+                color = when {
+                    isUnavailable -> SeatUnavailable
+                    isSelected -> BrandYellow
+                    else -> SeatAvailable
+                },
+                shape = RoundedCornerShape(6.dp)
+            )
+            .clickable(enabled = !isUnavailable, onClick = onClick) // clique só se disponível
+            .semantics { contentDescription = "Assento $seatId, $status" }, // acessibilidade
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = seatId, fontSize = 12.sp, color = Color.Black)
+    }
+}
+
+// Componente que mostra um quadradinho de legenda com texto ao lado
 @Composable
 fun LegendBox(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        // Quadradinho colorido
         Box(
             modifier = Modifier
                 .size(16.dp)
                 .background(color, shape = RoundedCornerShape(4.dp))
         )
-        Spacer(modifier = Modifier.width(4.dp)) // Espaço entre cor e texto
-        Text(label, color = Color.White, fontSize = 12.sp) // Texto da legenda
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(label, color = Color.White, fontSize = 12.sp)
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+private fun SeatSelectionScreenPreview() {
+    NewAppComposeTheme {
+        SeatSelectionScreen(
+            flight = FlightModel(price = 170.6, reservedSeats = "A1,B3,C6,D6,E6"),
+            maxSeats = 2,
+            onBack = {},
+            onConfirm = {}
+        )
     }
 }
