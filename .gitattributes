@@ -1,0 +1,19 @@
+# Normaliza finais de linha entre Windows, Linux e macOS
+* text=auto
+
+# Scripts precisam do final de linha certo para cada sistema
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Arquivos binários (nunca converter)
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+
+# Faz o GitHub mostrar o repositório como Kotlin (os .md não entram na estatística)
+docs/** linguist-documentation
+*.md linguist-documentation

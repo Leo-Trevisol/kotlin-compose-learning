@@ -1,36 +1,53 @@
-# Gradle
+# ============================================================
+# .gitignore do repositório (vale para todos os projetos)
+# ============================================================
+
+# Gradle / build
 .gradle/
 build/
 **/build/
+.kotlin/
+**/.kotlin/
 
-# Local configuration
-local.properties
+# Android Studio / IntelliJ
 .idea/
+**/.idea/
 *.iml
+.externalNativeBuild/
+.cxx/
+captures/
 
-# Keystore and signing files
+# Configuração local (caminho do SDK na sua máquina)
+local.properties
+
+# Chaves e assinaturas — NUNCA versionar
 *.jks
 *.keystore
 *.pem
 *.key
 *.p12
+keystore.properties
 
-# Firebase
+# Firebase (cada um usa o próprio google-services.json)
+**/google-services.json
 firebase-debug.log
 firebase-debug.*
 .firebaserc
 
-**/google-services.json
-
-# Android specific
-captures/
+# Saídas do Android
 output.json
+*.apk
+*.aab
+*.hprof
 
-# Kotlin specific
+# Kotlin
 *.class
 *.kt.metadata
 
-# Windows & OS
+# Logs
+*.log
+
+# Sistema operacional
+.DS_Store
 Thumbs.db
 desktop.ini
-*.log

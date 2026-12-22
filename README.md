@@ -1,274 +1,343 @@
-<h1 align="center">📱 kotlin-compose-learning</h1>
+<div align="center">
 
-<p align="center">
-  Repositório dedicado a experimentos e estudos com <strong>Kotlin</strong> e <strong>Jetpack Compose</strong>.
-</p>
+# 📱 Kotlin Compose Learning
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Kotlin-1.9.x-blue?logo=kotlin"/>
-  <img src="https://img.shields.io/badge/Jetpack%20Compose-Material3-orange?logo=android"/>
-  <img src="https://img.shields.io/badge/Android%20Studio-Giraffe-green?logo=android"/>
-</p>
+**Guia prático de Jetpack Compose, do zero ao avançado.**
+34 exemplos executáveis, 3 apps de estudo e documentação completa em português.
 
-<hr/>
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BoM%202024.12-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+[![Material 3](https://img.shields.io/badge/Material%20Design-3-757575?logo=materialdesign&logoColor=white)](https://m3.material.io/)
+[![Android](https://img.shields.io/badge/API-24%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+[![Idioma](https://img.shields.io/badge/idioma-PT--BR-009C3B)](#)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
-<h2>🚀 Sobre o Projeto</h2>
+[**Começar**](#-começando) · [**Trilha de estudo**](#-trilha-de-estudo) · [**Exemplos**](#-todos-os-exemplos) · [**Projetos**](#-projetos) · [**Cheat sheet**](docs/04-cheatsheet.md)
 
-<p>Este projeto é voltado para aprendizado prático de Jetpack Compose e seus principais conceitos, como:</p>
-<ul>
-  <li>✅ Construção de interfaces declarativas</li>
-  <li>✅ Gerenciamento de estado reativo</li>
-  <li>✅ Navegação entre telas com rotas nomeadas</li>
-  <li>✅ Criação de componentes reutilizáveis</li>
-  <li>✅ Uso de <code>Modifier</code> para personalização visual</li>
-  <li>✅ Composição de layouts com Material Design 3</li>
-</ul>
+</div>
 
-<hr/>
+---
 
-<h2>🧱 O que é Jetpack Compose?</h2>
+## ✨ O que tem neste repositório
 
-<p>
-  Jetpack Compose é o toolkit moderno do Android para construção de interfaces de forma
-  <strong>100% declarativa em Kotlin</strong> — eliminando a necessidade de XML e <code>findViewById</code>.
-</p>
+<table>
+<tr>
+<td width="33%" valign="top">
 
-<ul>
-  <li>Código mais conciso e expressivo</li>
-  <li>Gerenciamento simples de navegação e estado</li>
-  <li>Alta reutilização e preview de componentes</li>
-  <li>Total integração com ViewModel, LiveData e Flow</li>
-</ul>
+### 📚 Guias
+Capítulos em `docs/`, do básico ao avançado, cada um com explicação, tabelas de API, trechos de
+código e erros comuns.
 
-<hr/>
+➡ [Começar pelos fundamentos](docs/00-como-o-compose-funciona.md)
 
-<h2>🛠️ Como Criar um Projeto Compose</h2>
+</td>
+<td width="33%" valign="top">
 
-<h3>✅ Novo Projeto</h3>
-<ol>
-  <li>Abrir o <strong>Android Studio</strong></li>
-  <li>Selecionar <strong>New Project → Empty Compose Activity</strong></li>
-  <li>Configurar nome, pacote e versão do SDK</li>
-  <li>Pronto! Compose já estará habilitado</li>
-</ol>
+### 🧪 Playground
+Um app-catálogo com **34 exemplos interativos**, com busca, filtros por nível e um painel ⓘ
+explicando cada um. Também tem testes de unidade e de UI.
 
-<h3>🛠️ Projeto Existente</h3>
+➡ [ComposePlayground](ComposePlayground)
 
-<pre><code>
-// build.gradle (módulo app)
-android {
-    buildFeatures {
-        compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = '1.5.4'
-    }
-}
+</td>
+<td width="33%" valign="top">
 
-dependencies {
-    implementation 'androidx.activity:activity-compose:1.8.0'
-    implementation 'androidx.compose.ui:ui:1.5.4'
-    implementation 'androidx.compose.material3:material3:1.1.2'
-    implementation 'androidx.compose.ui:ui-tooling-preview:1.5.4'
-}
-</code></pre>
+### 📱 Apps de estudo
+Dois apps reais com Firebase, refatorados para as boas práticas atuais: **TasksList** (tarefas)
+e **Voos Compose** (reserva de passagens).
 
-<hr/>
+➡ [Ver projetos](#-projetos)
 
-<h2>✨ Exemplo Simples de Composable</h2>
-
-<pre><code>
-@Composable
-fun Saudacao(nome: String) {
-    Text(text = "Olá, $nome!")
-}
-
-@Preview
-@Composable
-fun PreviewSaudacao() {
-    Saudacao("Leonardo")
-}
-</code></pre>
-
-<hr/>
-
-<h2>🧠 Gerenciamento de Estado</h2>
-
-<pre><code>
-@Composable
-fun Contador() {
-    var contador by remember { mutableStateOf(0) }
-
-    Button(onClick = { contador++ }) {
-        Text("Cliquei $contador vezes")
-    }
-}
-</code></pre>
-
-<hr/>
-
-<h2>⚖️ Comparativo XML vs Jetpack Compose</h2>
-
-<table border="1" cellspacing="0" cellpadding="6">
-  <thead>
-    <tr>
-      <th>XML Tradicional</th>
-      <th>Jetpack Compose</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>&lt;TextView android:text="Olá Mundo"/&gt;</td>
-      <td><code>Text("Olá Mundo")</code></td>
-    </tr>
-    <tr>
-      <td><code>findViewById&lt;Button&gt;(R.id.btn)</code></td>
-      <td><code>Button(onClick = { })</code></td>
-    </tr>
-    <tr>
-      <td>Separação entre XML e lógica</td>
-      <td>Kotlin puro, unificado</td>
-    </tr>
-    <tr>
-      <td>Gerenciamento manual de ciclo de vida</td>
-      <td>Recomposição automática</td>
-    </tr>
-    <tr>
-      <td>Layouts XML (LinearLayout, RelativeLayout)</td>
-      <td><code>Column</code>, <code>Row</code>, <code>Box</code></td>
-    </tr>
-  </tbody>
+</td>
+</tr>
 </table>
 
-<hr/>
+---
 
-<h2>🔧 Uso de Modifier</h2>
+## 🧭 Trilha de estudo
 
-<pre><code>
-Text(
-    text = "Texto de exemplo",
-    modifier = Modifier
-        .padding(16.dp)
-        .background(Color.LightGray)
-        .fillMaxWidth()
-        .clickable { println("Clicou!") }
-)
-</code></pre>
+Siga na ordem. Em cada etapa: **leia o guia → rode o exemplo no app → altere o código** e veja o que acontece.
 
-<ul>
-  <li><code>padding</code>: espaçamento interno</li>
-  <li><code>background</code>: cor de fundo</li>
-  <li><code>fillMaxWidth</code>: ocupa toda a largura disponível</li>
-  <li><code>clickable</code>: torna clicável</li>
-</ul>
+```mermaid
+flowchart LR
+    F["🧠 00<br/>Fundamentos<br/><sub>como o Compose pensa</sub>"] --> B["🟢 01<br/>Básico<br/><sub>B01–B11</sub>"]
+    B --> I["🔵 02<br/>Intermediário<br/><sub>I01–I11</sub>"]
+    I --> A["🟣 03<br/>Avançado<br/><sub>A01–A12</sub>"]
+    A --> P["📱 Projetos<br/><sub>TasksList · Voos</sub>"]
+    B -.-> P
+```
 
-<hr/>
+| Etapa | Guia | Você vai aprender | Pré-requisito |
+|:---:|---|---|---|
+| 🧠 | [**00 — Como o Compose funciona**](docs/00-como-o-compose-funciona.md) | Declarativo x imperativo, composição, recomposição, estado, as 3 fases, UDF, tabela XML → Compose | Kotlin básico |
+| 🟢 | [**01 — Básico**](docs/01-basico.md) | Composables, `@Preview`, layouts, `Modifier`, Text, botões, imagens, campos, estado, listas, `Scaffold` | 00 |
+| 🔵 | [**02 — Intermediário**](docs/02-intermediario.md) | State hoisting, `rememberSaveable`, `derivedStateOf`, ViewModel + UDF, UiState, efeitos, formulários, diálogos, navegação, tema | 01 |
+| 🟣 | [**03 — Avançado**](docs/03-avancado.md) | Recomposição e estabilidade, CompositionLocal, animações, Canvas, layouts e modifiers customizados, gestos, Flows, interop, acessibilidade, adaptativo, testes | 02 |
+| ⚡ | [**04 — Cheat sheet**](docs/04-cheatsheet.md) | Referência rápida de todas as APIs + **tabela de erros comuns** | — |
+| 🛠️ | [**05 — Setup e ferramentas**](docs/05-setup-e-ferramentas.md) | Criar/configurar projeto, Gradle, BoM, comandos `./gradlew`, Layout Inspector, atalhos | — |
 
-<h2>🧩 Componentes Comuns</h2>
+---
 
-<table border="1" cellspacing="0" cellpadding="6">
-  <tr><th>Componente</th><th>Descrição</th></tr>
-  <tr><td><code>Text</code></td><td>Exibe texto</td></tr>
-  <tr><td><code>Button</code></td><td>Botão clicável</td></tr>
-  <tr><td><code>TextField</code></td><td>Campo de entrada de texto</td></tr>
-  <tr><td><code>LazyColumn</code></td><td>Lista otimizada (RecyclerView)</td></tr>
-  <tr><td><code>Scaffold</code></td><td>Layout com TopBar, FAB, etc</td></tr>
-  <tr><td><code>Box</code>, <code>Column</code>, <code>Row</code></td><td>Layouts flexíveis</td></tr>
-</table>
+## 🚀 Começando
 
-<hr/>
+### Pré-requisitos
 
-<h2>🔀 Navegação com Compose</h2>
+- **Android Studio** recente (Ladybug ou mais novo) com o **JDK 17** que vem embutido
+- **Android SDK 35** (o Android Studio instala no primeiro *sync*)
+- Um emulador ou aparelho com **Android 7.0+** (API 24)
 
-<pre><code>
-val navController = rememberNavController()
+### Passo a passo
 
-NavHost(navController, startDestination = "home") {
-    composable("home") { HomeScreen(navController) }
-    composable("detalhe") { DetalheScreen(navController) }
-}
+```bash
+git clone https://github.com/Leo-Trevisol/kotlin-compose-learning.git
+```
 
-navController.navigate("detalhe")
-</code></pre>
+1. No Android Studio, use **File › Open** e escolha a pasta de **um** dos projetos (ex.: `ComposePlayground`).
+   Cada pasta é um projeto Gradle independente; abrir a raiz do repositório não funciona.
+2. Espere o **Gradle Sync** terminar.
+3. Clique em ▶ **Run 'app'**.
 
-<hr/>
+| Projeto | Abrir a pasta | Precisa de Firebase? |
+|---|---|:---:|
+| 🧪 Playground (comece por aqui) | `ComposePlayground/` | ❌ Não |
+| ✅ TasksList | `KotlinComposeLearning/` | ✔️ Firestore |
+| ✈️ Voos Compose | `NewAppCompose/` | ✔️ Realtime Database |
 
-<h2>🎨 Estilo com MaterialTheme</h2>
+<details>
+<summary><b>⌨️ Comandos úteis pela linha de comando</b></summary>
 
-<pre><code>
-MaterialTheme(
-    colorScheme = lightColorScheme(
-        primary = Color(0xFF4CAF50),
-        secondary = Color(0xFF81C784)
-    )
-) {
-    TelaPrincipal()
-}
-</code></pre>
+```bash
+cd ComposePlayground
+./gradlew installDebug          # compila e instala no aparelho/emulador
+./gradlew test                  # testes de unidade (JVM)
+./gradlew connectedAndroidTest  # testes de UI (precisa de emulador aberto)
+./gradlew lint                  # análise estática
+./gradlew clean                 # limpa os arquivos gerados
+```
 
-<hr/>
+No Windows, troque `./gradlew` por `gradlew.bat`. Lista completa em [05 — Setup e ferramentas](docs/05-setup-e-ferramentas.md#5-comandos-do-gradle).
 
-<h2>📋 Exemplo: Lista de Tarefas</h2>
+</details>
 
-<h3>📄 Listagem</h3>
+---
 
-<pre><code>
-Scaffold(
-    topBar = { TopAppBar(title = { Text("Minhas Tarefas") }) },
-    floatingActionButton = {
-        FloatingActionButton(onClick = { navController.navigate("novaTarefa") }) {
-            Icon(Icons.Default.Add, contentDescription = "Adicionar")
-        }
-    }
-) {
-    LazyColumn {
-        items(tarefas) { tarefa ->
-            Text(tarefa.titulo)
+## ⚡ Compose em 30 segundos
+
+```kotlin
+@Composable                                            // 1. UI é uma função
+fun Contador(modifier: Modifier = Modifier) {
+    var cliques by remember { mutableIntStateOf(0) }   // 2. estado observável e lembrado
+
+    Column(                                            // 3. layouts são funções também
+        modifier = modifier.padding(16.dp),            // 4. Modifier configura tamanho, espaço, clique...
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Você clicou $cliques vezes", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = { cliques++ }) {              // 5. mudou o estado → a tela se atualiza sozinha
+            Text("Clique aqui")
         }
     }
 }
-</code></pre>
 
-<h3>📝 Cadastro</h3>
+@Preview(showBackground = true)                        // 6. veja no Android Studio sem rodar o app
+@Composable
+private fun ContadorPreview() = Contador()
+```
 
-<pre><code>
-var titulo by remember { mutableStateOf("") }
+> **UI = f(estado).** Você não manda a tela mudar: muda o estado, e o Compose recompõe só o que
+> depende dele. Entenda o porquê em [00 — Como o Compose funciona](docs/00-como-o-compose-funciona.md).
 
-TextField(value = titulo, onValueChange = { titulo = it })
-RadioButton(selected = prioridade == "Alta", onClick = { prioridade = "Alta" })
-Button(onClick = { navController.navigate("listaTarefas") }) {
-    Text("Salvar")
-}
-</code></pre>
+---
 
-<hr/>
+## 📋 Todos os exemplos
 
-<h2>💡 Boas Práticas</h2>
+Todos estão no app **ComposePlayground**. Abra o app, toque no exemplo e use o ícone ⓘ para ver o resumo.
 
-<ul>
-  <li>🧩 Separe componentes em arquivos reutilizáveis</li>
-  <li>🛠️ Use <code>Modifier</code> como parâmetro padrão</li>
-  <li>🔁 Prefira <code>remember</code> para estados locais</li>
-  <li>🎯 Use <code>ViewModel</code> para lógica de negócio</li>
-  <li>👀 Adicione <code>@Preview</code> para testes visuais</li>
-</ul>
+<details open>
+<summary><b>🟢 Básico (11)</b>: <a href="docs/01-basico.md">guia</a></summary>
 
-<hr/>
+| # | Exemplo | Principais APIs |
+|:---:|---|---|
+| B01 | [Olá, Compose!](docs/01-basico.md#b01--olá-compose) | `@Composable`, `@Preview`, `setContent` |
+| B02 | [Text e estilos](docs/01-basico.md#b02--text-e-estilos) | `Text`, `TextStyle`, `buildAnnotatedString`, `LinkAnnotation` |
+| B03 | [Layouts: Column, Row e Box](docs/01-basico.md#b03--layouts-column-row-e-box) | `Arrangement`, `Alignment`, `weight`, `FlowRow` |
+| B04 | [Modifier](docs/01-basico.md#b04--modifier) | `padding`, `background`, `border`, `clip`, `clickable` |
+| B05 | [Botões, ícones e chips](docs/01-basico.md#b05--botões-ícones-e-chips) | `Button`, `IconButton`, `FAB`, `FilterChip`, `BadgedBox` |
+| B06 | [Imagens e formas](docs/01-basico.md#b06--imagens-e-formas) | `Image`, `Icon`, `ContentScale`, `CircleShape` |
+| B07 | [Campos de texto](docs/01-basico.md#b07--campos-de-texto) | `OutlinedTextField`, `KeyboardOptions`, `FocusRequester` |
+| B08 | [Controles de seleção](docs/01-basico.md#b08--controles-de-seleção) | `Checkbox`, `Switch`, `RadioButton`, `Slider` |
+| B09 | [Estado: remember e mutableStateOf](docs/01-basico.md#b09--estado-remember-e-mutablestateof) | `remember`, `mutableStateOf`, `mutableStateListOf` |
+| B10 | [Listas](docs/01-basico.md#b10--listas-lazycolumn-lazyrow-e-grades) | `LazyColumn`, `LazyRow`, `LazyVerticalGrid`, `key` |
+| B11 | [Scaffold](docs/01-basico.md#b11--scaffold-e-estrutura-de-tela) | `Scaffold`, `TopAppBar`, `NavigationBar`, `SnackbarHost` |
 
-<h2>✅ Conclusão</h2>
+</details>
 
-<ul>
-  <li>✔️ Interfaces 100% Kotlin</li>
-  <li>✔️ Sem necessidade de XML</li>
-  <li>✔️ Estados e recomposição automáticos</li>
-  <li>✔️ Componentes reutilizáveis e responsivos</li>
-</ul>
+<details open>
+<summary><b>🔵 Intermediário (11)</b>: <a href="docs/02-intermediario.md">guia</a></summary>
 
-<hr/>
+| # | Exemplo | Principais APIs |
+|:---:|---|---|
+| I01 | [State hoisting](docs/02-intermediario.md#i01--state-hoisting) | stateless, `value + onValueChange` |
+| I02 | [rememberSaveable e state holders](docs/02-intermediario.md#i02--remembersaveable-e-state-holders) | `rememberSaveable`, `listSaver`, `@Stable` |
+| I03 | [derivedStateOf](docs/02-intermediario.md#i03--derivedstateof) | `derivedStateOf`, `LazyListState` |
+| I04 | [ViewModel + UDF](docs/02-intermediario.md#i04--viewmodel--udf) | `ViewModel`, `StateFlow`, `collectAsStateWithLifecycle` |
+| I05 | [Carregando, sucesso e erro](docs/02-intermediario.md#i05--carregando-sucesso-e-erro) | `sealed interface`, `viewModelScope`, `Crossfade` |
+| I06 | [Efeitos colaterais](docs/02-intermediario.md#i06--efeitos-colaterais) | `LaunchedEffect`, `DisposableEffect`, `SideEffect` |
+| I07 | [Formulário com validação](docs/02-intermediario.md#i07--formulário-com-validação) | `isError`, `supportingText`, `FocusManager` |
+| I08 | [Diálogos, menus e bottom sheet](docs/02-intermediario.md#i08--diálogos-menus-e-bottom-sheet) | `AlertDialog`, `DropdownMenu`, `ModalBottomSheet`, `DatePicker` |
+| I09 | [Navegação type-safe](docs/02-intermediario.md#i09--navegação-type-safe) | `NavHost`, `@Serializable`, `toRoute`, `popUpTo` |
+| I10 | [Tema e Material 3](docs/02-intermediario.md#i10--tema-e-material-3) | `MaterialTheme`, `colorScheme`, `dynamicColor` |
+| I11 | [Listas avançadas e Pager](docs/02-intermediario.md#i11--listas-avançadas-e-pager) | `stickyHeader`, `animateItem`, `HorizontalPager` |
 
-<h2>📚 Referências</h2>
+</details>
 
-<ul>
-  <li><a href="https://developer.android.com/jetpack/compose">Documentação oficial do Jetpack Compose</a></li>
-  <li><a href="https://developer.android.com/jetpack/compose/designsystems/material3">Guia do Material 3</a></li>
-</ul>
+<details open>
+<summary><b>🟣 Avançado (12)</b>: <a href="docs/03-avancado.md">guia</a></summary>
+
+| # | Exemplo | Principais APIs |
+|:---:|---|---|
+| A01 | [Recomposição e estabilidade](docs/03-avancado.md#a01--recomposição-e-estabilidade) | skipping, `@Stable`, `@Immutable`, `key`, `graphicsLayer` |
+| A02 | [CompositionLocal](docs/03-avancado.md#a02--compositionlocal) | `compositionLocalOf`, `CompositionLocalProvider` |
+| A03 | [Animações: o essencial](docs/03-avancado.md#a03--animações-o-essencial) | `animate*AsState`, `AnimatedVisibility`, `AnimatedContent` |
+| A04 | [Animações avançadas](docs/03-avancado.md#a04--animações-avançadas) | `updateTransition`, `rememberInfiniteTransition`, `Animatable` |
+| A05 | [Canvas e desenho](docs/03-avancado.md#a05--canvas-e-desenho) | `Canvas`, `drawArc`, `drawBehind`, `Path` |
+| A06 | [Layouts customizados](docs/03-avancado.md#a06--layouts-customizados) | `Layout`, `Modifier.layout`, `IntrinsicSize` |
+| A07 | [Modifiers customizados](docs/03-avancado.md#a07--modifiers-customizados) | `Modifier.Node`, `DrawModifierNode`, `drawWithCache` |
+| A08 | [Gestos](docs/03-avancado.md#a08--gestos) | `pointerInput`, `detectDragGestures`, `transformable` |
+| A09 | [Flows e estado assíncrono](docs/03-avancado.md#a09--flows-e-estado-assíncrono) | `produceState`, `snapshotFlow`, `debounce` |
+| A10 | [Interoperabilidade com Views](docs/03-avancado.md#a10--interoperabilidade-com-views) | `AndroidView`, `ComposeView` |
+| A11 | [Acessibilidade e semântica](docs/03-avancado.md#a11--acessibilidade-e-semântica) | `semantics`, `Role`, `mergeDescendants` |
+| A12 | [Layouts adaptativos](docs/03-avancado.md#a12--layouts-adaptativos) | `BoxWithConstraints`, window size classes |
+
+</details>
+
+---
+
+## 📱 Projetos
+
+<table>
+<tr>
+<th width="33%">🧪 ComposePlayground</th>
+<th width="33%">✅ TasksList</th>
+<th width="33%">✈️ Voos Compose</th>
+</tr>
+<tr>
+<td valign="top">
+
+Catálogo navegável com todos os exemplos dos guias.
+
+- Navegação **type-safe**
+- Busca + filtros + `stickyHeader`
+- ViewModel, testes de unidade e de UI
+- Sem Firebase: roda direto
+
+📂 [`ComposePlayground/`](ComposePlayground)
+
+</td>
+<td valign="top">
+
+Gerenciador de tarefas: listar, criar e excluir.
+
+- **Firestore em tempo real** (`callbackFlow`)
+- ViewModel + `StateFlow`
+- `ConstraintLayout`, `AlertDialog`
+- Rotas em String (para comparar)
+
+📂 [`KotlinComposeLearning/`](KotlinComposeLearning)
+
+</td>
+<td valign="top">
+
+Reserva de passagens em 5 telas.
+
+- **Realtime Database**
+- Busca com validação e DatePicker
+- Mapa de assentos interativo
+- Gradientes, edge-to-edge
+
+📂 [`NewAppCompose/`](NewAppCompose)
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🗂️ Estrutura do repositório
+
+```
+kotlin-compose-learning/
+├── 📄 README.md                     ← você está aqui
+├── 📁 docs/                         ← guias de estudo
+│   ├── 00-como-o-compose-funciona.md
+│   ├── 01-basico.md
+│   ├── 02-intermediario.md
+│   ├── 03-avancado.md
+│   ├── 04-cheatsheet.md
+│   └── 05-setup-e-ferramentas.md
+├── 🧪 ComposePlayground/            ← app com os 34 exemplos (comece por aqui)
+│   └── app/src/main/java/br/com/leotrevisol/composeplayground/
+│       ├── catalog/                 ← catálogo, registro e moldura dos exemplos
+│       ├── navigation/              ← rotas type-safe
+│       ├── ui/                      ← tema e componentes de apoio
+│       └── examples/
+│           ├── basic/               ← B01 … B11
+│           ├── intermediate/        ← I01 … I11
+│           └── advanced/            ← A01 … A12
+├── ✅ KotlinComposeLearning/        ← app TasksList (Firestore)
+└── ✈️ NewAppCompose/                ← app Voos Compose (Realtime Database)
+```
+
+---
+
+## 🎯 Como tirar o máximo deste repositório
+
+1. **Leia o guia da etapa** (são curtos e cheios de tabelas).
+2. **Abra o exemplo no app** e brinque: os exemplos têm sliders, chips e contadores de recomposição feitos para isso.
+3. **Abra o arquivo no Android Studio** no modo *Split*: o código é comentado e tem `@Preview`.
+4. **Quebre de propósito**: tire um `remember`, troque a ordem de dois modifiers, remova uma `key`. Ver o erro acontecer ensina mais do que ler sobre ele.
+5. **Marque os checklists** no fim de cada guia antes de avançar.
+6. **Aplique nos projetos**: tente adicionar uma funcionalidade ao TasksList ou ao Voos Compose (ideias abaixo).
+
+<details>
+<summary><b>💡 Ideias de exercícios</b></summary>
+
+| Nível | Desafio |
+|---|---|
+| 🟢 | No **B03**, recrie a tela de perfil de um app que você usa só com `Column`, `Row` e `Box`. |
+| 🟢 | No **TasksList**, mostre a quantidade de tarefas na `TopAppBar`. |
+| 🔵 | No **TasksList**, adicione edição de tarefa (nova rota com argumento). |
+| 🔵 | No **TasksList**, adicione um filtro por prioridade com `FilterChip`. |
+| 🔵 | No **I04**, persista as tarefas com Room. |
+| 🟣 | No **Voos Compose**, troque as várias Activities por uma só com Navigation Compose type-safe. |
+| 🟣 | No **Voos Compose**, use `AsyncImage` (Coil) para carregar `airlineLogo` da internet. |
+| 🟣 | Crie um exemplo **A13** com Shared Element Transition e registre-o no catálogo. |
+
+</details>
+
+---
+
+## 📚 Referências
+
+| Fonte | Link |
+|---|---|
+| Documentação oficial do Compose | [developer.android.com/compose](https://developer.android.com/develop/ui/compose) |
+| Pensando em Compose (modelo mental) | [Thinking in Compose](https://developer.android.com/develop/ui/compose/mental-model) |
+| Estado no Compose | [State and Jetpack Compose](https://developer.android.com/develop/ui/compose/state) |
+| Efeitos colaterais | [Side-effects in Compose](https://developer.android.com/develop/ui/compose/side-effects) |
+| Performance | [Compose performance](https://developer.android.com/develop/ui/compose/performance) |
+| Navegação type-safe | [Navigation with Compose](https://developer.android.com/develop/ui/compose/navigation) |
+| Material 3 | [m3.material.io](https://m3.material.io/) · [Material Theme Builder](https://material-foundation.github.io/material-theme-builder/) |
+| Curso oficial gratuito | [Android Basics with Compose](https://developer.android.com/courses/android-basics-compose/course) |
+| Exemplos oficiais | [android/compose-samples](https://github.com/android/compose-samples) · [Now in Android](https://github.com/android/nowinandroid) |
+
+---
+
+<div align="center">
+
+Feito por **[Leo Trevisol](https://github.com/Leo-Trevisol)** estudando Kotlin e Jetpack Compose.
+Distribuído sob a licença [MIT](LICENSE).
+
+⭐ Se este repositório te ajudou, deixe uma estrela!
+
+</div>
