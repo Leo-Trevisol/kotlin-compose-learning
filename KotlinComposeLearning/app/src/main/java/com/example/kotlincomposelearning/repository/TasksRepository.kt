@@ -1,24 +1,23 @@
 package com.example.kotlincomposelearning.repository
 
 import com.example.kotlincomposelearning.datasource.DataSource
+import com.example.kotlincomposelearning.model.Task
+import kotlinx.coroutines.flow.Flow
 
-class TasksRepository() {
+/**
+ * Camada intermediária entre o ViewModel e a fonte de dados.
+ *
+ * Hoje ela só repassa as chamadas, mas é aqui que entrariam regras como
+ * "usar cache local + Firestore" ou "trocar Firestore por uma API REST"
+ * sem que a UI precise mudar.
+ */
+class TasksRepository(
+    private val dataSource: DataSource = DataSource()
+) {
 
-    private val dataSource = DataSource()
+    fun observeTasks(): Flow<List<Task>> = dataSource.observeTasks()
 
-    fun saveTask(task: String, description: String, priority: Int) {
+    fun saveTask(task: Task) = dataSource.saveTask(task)
 
-        dataSource.saveTask(
-                task = task,
-                description = description,
-                priority = priority
-            )
-        }
-
-    fun getTasks() = dataSource.getTasks()
-
-    fun deleteTask(task: String) {
-        dataSource.deleteTask(task)
-    }
-
+    fun deleteTask(title: String) = dataSource.deleteTask(title)
 }

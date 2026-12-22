@@ -1,136 +1,84 @@
-<h1>TasksList - App de Gerenciamento de Tarefas com Kotlin e Jetpack Compose</h1>
+# ✅ TasksList — Gerenciador de tarefas com Compose + Firestore
 
-<h2>🚀 Descrição</h2>
-<p><strong>TasksList</strong> é um app Android simples e funcional para gerenciar tarefas, desenvolvido 100% com <strong>Kotlin</strong> e <strong>Jetpack Compose</strong>.</p>
-<p>Ele exemplifica a construção de interfaces declarativas, navegação com Compose Navigation, gerenciamento reativo de estado, e integração com banco de dados Firestore para salvar as tarefas na nuvem.</p>
+> App de tarefas (listar, criar e excluir) com **Jetpack Compose**, **Navigation**, **ViewModel**
+> e **Firebase Firestore** em tempo real. Foi o primeiro projeto de estudo deste repositório e
+> passou por uma refatoração para seguir as boas práticas atuais.
 
-<hr />
+[⬅ Voltar ao README principal](../README.md)
 
-<h2>🧩 Estrutura e Componentes Principais</h2>
+---
 
-<h3>1. Navegação e Estrutura Principal - <code>MainActivity.kt</code></h3>
-<ul>
-  <li>Herda de <code>ComponentActivity</code> e usa <code>setContent</code> para definir toda a UI com Compose, sem XML.</li>
-  <li>Usa o <code>NavController</code> para controlar a navegação entre telas dentro do app.</li>
-  <li>Define o <code>NavHost</code> com duas rotas principais:
-    <ul>
-      <li><code>"listTasks"</code> → Tela de listagem das tarefas (<code>ListTask</code>)</li>
-      <li><code>"saveTasks"</code> → Tela para criação/edição de tarefas (<code>SaveTask</code>)</li>
-    </ul>
-  </li>
-</ul>
+## 🧭 Fluxo do app
 
-<h3>2. Tela de Listagem - <code>ListTask.kt</code></h3>
-<ul>
-  <li>Exibe a lista de tarefas em um <code>LazyColumn</code> (lista otimizada).</li>
-  <li>Usa <code>Scaffold</code> para estrutura básica, incluindo:
-    <ul>
-      <li><code>TopAppBar</code> com título do app</li>
-      <li><code>FloatingActionButton</code> (FAB) para navegar à tela de cadastro</li>
-    </ul>
-  </li>
-  <li>Cada item da lista é renderizado pelo componente <code>TaskItem</code>.</li>
-</ul>
+```mermaid
+flowchart LR
+    L["ListTask<br/>(lista de tarefas)"] -- "FAB +" --> S["SaveTask<br/>(nova tarefa)"]
+    S -- "Salvar / Voltar" --> L
+    L -- "🗑 + confirmar" --> D[(Firestore)]
+    S -- "saveTask()" --> D
+    D -- "snapshot listener<br/>(tempo real)" --> L
+```
 
-<h3>3. Tela de Cadastro/Salvar Tarefa - <code>SaveTask.kt</code></h3>
-<ul>
-  <li>Formulário com campos:
-    <ul>
-      <li>Título (obrigatório)</li>
-      <li>Descrição</li>
-      <li>Prioridade (seleção por RadioButtons coloridos: baixa, média, alta)</li>
-    </ul>
-  </li>
-  <li>Botão personalizado <code>CustomButton</code> para salvar a tarefa.</li>
-  <li>Valida o título e, ao salvar, persiste os dados via <code>TasksRepository</code>.</li>
-  <li>Feedback via Toast e retorno automático para a tela de listagem.</li>
-</ul>
+## 🏗️ Arquitetura
 
-<h3>4. Componente Reutilizável - <code>TaskItem.kt</code></h3>
-<ul>
-  <li>Representa cada tarefa visualmente como um <code>Card</code> estilizado.</li>
-  <li>Exibe:
-    <ul>
-      <li>Título e descrição da tarefa</li>
-      <li>Indicador visual de prioridade com cor (verde, amarelo ou vermelho)</li>
-      <li>Texto indicando o nível de prioridade (baixa, média ou alta)</li>
-      <li>Ícone de lixeira para deletar</li>
-    </ul>
-  </li>
-  <li>Ao clicar no botão de deletar:
-    <ul>
-      <li>Abre um <code>AlertDialog</code> pedindo confirmação.</li>
-      <li>Se confirmado, chama o <code>deleteTask()</code> do repositório.</li>
-      <li>Remove a tarefa da lista atual na UI com <code>taskList.removeAt(position)</code>.</li>
-      <li>Usa <code>CoroutineScope</code> com <code>launch</code> para realizar ações assíncronas.</li>
-      <li>Mostra <code>Toast</code> indicando sucesso.</li>
-      <li>Redireciona para a rota <code>"listTasks"</code> e limpa a pilha de navegação.</li>
-    </ul>
-  </li>
-</ul>
+```
+ui (Composables) ──eventos──▶ TasksViewModel ──▶ TasksRepository ──▶ DataSource ──▶ Firestore
+       ▲                            │
+       └──────── StateFlow<TasksUiState> ◀──────── Flow<List<Task>> (addSnapshotListener)
+```
 
-<h3>5. Diálogo de Confirmação com AlertDialog</h3>
-<ul>
-  <li>Implementado com <code>AlertDialog</code> do Compose Material3.</li>
-  <li>É exibido usando <code>remember { mutableStateOf(false) }</code> para controle do estado.</li>
-  <li>Contém dois botões:
-    <ul>
-      <li><strong>Sim</strong>: confirma a exclusão e executa a remoção com feedback.</li>
-      <li><strong>Não</strong>: apenas fecha o diálogo.</li>
-    </ul>
-  </li>
-</ul>
+| Pasta | Arquivo | Responsabilidade |
+|---|---|---|
+| raiz | `MainActivity.kt` | `setContent` + tema + navegação |
+| `navigation/` | `AppNavigation.kt` | `NavHost` e constantes de rota (`Routes`) |
+| `view/` | `ListTask.kt` | `ListTaskRoute` (ViewModel) + `ListTaskScreen` (stateless) |
+| `view/` | `SaveTask.kt` | `SaveTaskRoute` + `SaveTaskScreen` com validação |
+| `listitem/` | `TaskItem.kt` | Card da tarefa com `ConstraintLayout` + `AlertDialog` de exclusão |
+| `components/` | `TextBox.kt`, `CustomButton.kt` | Componentes reutilizáveis |
+| `viewmodel/` | `TasksViewModel.kt` | `StateFlow<TasksUiState>` (loading, lista, erro) |
+| `repository/` | `TasksRepository.kt` | Ponte entre ViewModel e fonte de dados |
+| `datasource/` | `DataSource.kt` | Firestore: `callbackFlow` + `addSnapshotListener`, salvar, excluir |
+| `model/` | `Task.kt`, `Priority.kt` | Modelo e enum de prioridade (valor, rótulo, cor) |
+| `constants/` | `Constants.kt` | Nome da coleção do Firestore |
 
-<h3>6. Modelo de Dados - <code>Task.kt</code></h3>
-<ul>
-  <li>Data class que representa uma tarefa, com propriedades:
-    <ul>
-      <li><code>task</code>: título</li>
-      <li><code>description</code>: descrição</li>
-      <li><code>priority</code>: prioridade (int)</li>
-    </ul>
-  </li>
-</ul>
+## 🔧 O que foi corrigido/melhorado na refatoração
 
-<h3>7. Camada de Persistência</h3>
-<ul>
-  <li><strong><code>TasksRepository</code></strong>: Camada intermediária entre a UI e a fonte de dados. Encapsula chamadas de leitura e gravação.</li>
-  <li><strong><code>DataSource</code></strong>:
-    <ul>
-      <li>Gerencia comunicação com o <strong>Firebase Firestore</strong>.</li>
-      <li><code>saveTask()</code>: salva tarefa na coleção <code>"tasks"</code>.</li>
-      <li><code>getTasks()</code>: retorna um <code>Flow</code> reativo da lista de tarefas.</li>
-      <li><code>deleteTask()</code>: exclui a tarefa com base no ID (título) no Firestore.</li>
-      <li>Utiliza <code>StateFlow</code> para permitir que a UI observe alterações em tempo real.</li>
-    </ul>
-  </li>
-</ul>
+| Antes | Depois |
+|---|---|
+| 🐞 **Bug de prioridade:** salvava baixa=1/média=2/alta=3, mas exibia baixa=0/média=1/alta=2 (tarefa "baixa" aparecia como "média") | Enum `Priority` como fonte única da verdade |
+| Lista carregada uma vez (`get()`); após excluir, o app navegava para a própria tela para recarregar | `addSnapshotListener` + `callbackFlow`: atualiza sozinha, em tempo real |
+| `TasksRepository()` criado dentro do corpo dos Composables (um novo a cada recomposição) | `TasksViewModel` obtido com `viewModel()` |
+| `TaskItem` recebia lista, posição, `Context` e `NavController` | Recebe só `task` e `onDelete` |
+| `ListTask.kt` e `TextBox.kt` sem `package` | Pacotes corretos (`view`, `components`) |
+| Previews quebravam (tentavam acessar o Firestore) ou estavam comentados | Telas stateless com previews de lista, lista vazia, erro do campo... |
+| Tema criado mas não aplicado | `KotlinComposeLearningTheme` envolvendo o app |
+| Campos sumiam ao girar a tela | `rememberSaveable` no formulário |
+| RadioButtons sem rótulo | Opções "Baixa / Média / Alta" com a linha inteira clicável |
+| Dependências misturando catálogo e strings, `firestore-ktx` | Tudo no `libs.versions.toml`, `firebase-firestore` principal |
 
-<hr />
+## ▶️ Como rodar
 
-<h2>📚 Tecnologias Utilizadas</h2>
-<ul>
-  <li>Kotlin</li>
-  <li>Jetpack Compose (Material3)</li>
-  <li>Navigation Compose</li>
-  <li>Firebase Firestore</li>
-  <li>Coroutines e Flow</li>
-  <li>Arquitetura com separação entre UI, Repositório e DataSource</li>
-</ul>
+1. Crie um projeto no [Firebase Console](https://console.firebase.google.com/) e adicione um app Android
+   com o pacote **`com.example.kotlincomposelearning`**.
+2. Baixe o **`google-services.json`** e coloque em `KotlinComposeLearning/app/`
+   (ele está no `.gitignore` e não vai para o GitHub).
+3. Em **Firestore Database**, crie o banco (modo de teste para estudar).
+4. Abra a pasta **`KotlinComposeLearning`** no Android Studio e rode.
 
-<hr />
+As tarefas ficam na coleção `tasks`, com o título como ID do documento:
 
-<h2>⚙️ Como Rodar o Projeto</h2>
-<ol>
-  <li>Clone este repositório.</li>
-  <li>Abra no Android Studio versão 2022.1 ou superior.</li>
-  <li>Configure seu projeto Firebase e adicione o arquivo <code>google-services.json</code> na pasta <code>app/</code>.</li>
-  <li>Atualize as dependências no <code>build.gradle</code> conforme necessário.</li>
-  <li>Rode o app em um dispositivo físico ou emulador.</li>
-</ol>
+```json
+{ "task": "Estudar Compose", "description": "ViewModel + Flow", "priority": 2 }
+```
 
-<hr />
+## 📚 Conceitos praticados
 
-<h2>📝 Conclusão</h2>
-<p>Este app serve como uma excelente base para quem deseja aprender a desenvolver apps modernos com Kotlin + Jetpack Compose, incluindo manipulação de estado, persistência em nuvem com Firebase Firestore, navegação declarativa e componentes reutilizáveis.</p>
-<p>Com a funcionalidade de exclusão de tarefas e confirmação via <code>AlertDialog</code>, a aplicação se aproxima ainda mais de um ambiente de produção real.</p>
+`Scaffold` · `TopAppBar` · `FloatingActionButton` · `LazyColumn` com `key` · `ConstraintLayout` ·
+`AlertDialog` · `OutlinedTextField` · `RadioButton` + `selectable` · `rememberSaveable` ·
+Navigation Compose (rotas String) · `ViewModel` + `StateFlow` + `stateIn` · `callbackFlow` ·
+`collectAsStateWithLifecycle` · padrão Route/Screen · Firebase Firestore
+
+> Para entender cada conceito em detalhes, veja os guias em [`docs/`](../docs) e os exemplos do
+> [ComposePlayground](../ComposePlayground).
+
+[⬅ Voltar ao README principal](../README.md)

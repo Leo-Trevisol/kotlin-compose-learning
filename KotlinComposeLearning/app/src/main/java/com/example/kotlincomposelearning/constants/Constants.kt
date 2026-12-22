@@ -1,9 +1,13 @@
 package com.example.kotlincomposelearning.constants
 
+/**
+ * Constantes do app.
+ *
+ * Os antigos LOW/MEDIUM/HIGH_PRIORITY viraram o enum [com.example.kotlincomposelearning.model.Priority],
+ * que concentra valor, texto e cor de cada prioridade em um só lugar.
+ */
 object Constants {
 
-    const val NO_PRIORITY = 0
-    const val LOW_PRIORITY = 1
-    const val MEDIUM_PRIORITY = 2
-    const val HIGH_PRIORITY = 3
+    /** Nome da coleção do Firestore onde as tarefas ficam salvas. */
+    const val TASKS_COLLECTION = "tasks"
 }

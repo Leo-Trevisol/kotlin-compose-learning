@@ -1,7 +1,5 @@
 package com.example.kotlincomposelearning.listitem
 
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,165 +7,150 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color.Companion.Black
 import androidx.compose.ui.graphics.Color.Companion.White
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
-import androidx.navigation.NavController
+import androidx.constraintlayout.compose.Dimension
 import com.example.kotlincomposelearning.R
 import com.example.kotlincomposelearning.model.Task
-import com.example.kotlincomposelearning.repository.TasksRepository
-import com.example.kotlincomposelearning.ui.theme.*
-import kotlinx.coroutines.launch
+import com.example.kotlincomposelearning.ui.theme.ShapeCardPriority
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Item visual de uma tarefa.
+ *
+ * Mudanças em relação à versão anterior:
+ *  • ANTES recebia a lista inteira, a posição, o Context e o NavController, criava um
+ *    repositório e navegava de novo para "listTasks" só para recarregar a tela.
+ *  • AGORA recebe só a [task] e um callback [onDelete]. Quem exclui é o ViewModel e a
+ *    lista se atualiza sozinha (o Firestore avisa em tempo real).
+ *  • A cor/texto da prioridade vêm do enum Priority (corrige o bug baixa ↔ média).
+ */
 @Composable
 fun TaskItem(
-    position: Int = 0, // posição da tarefa na lista
-    taskList: MutableList<Task>, // lista completa de tarefas
-    context: Context, // contexto Android (necessário para Toast)
-    navController: NavController // para navegar entre telas
+    task: Task,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    // Recupera os dados da tarefa na posição atual, com valores padrão se nulos
-    val taskTitle = taskList[position].task ?: "Task ${position + 1}"
-    val taskDescription = taskList[position].description ?: "Description"
-    val taskPriority = taskList[position].priority ?: 3
-
-    // Define cor com base na prioridade da tarefa
-    val colorPriority = when (taskPriority) {
-        0 -> RADIO_BUTTON_GREEN_ENABLED
-        1 -> RADIO_BUTTON_YELLOW_ENABLED
-        2 -> RADIO_BUTTON_RED_ENABLED
-        else -> Black
-    }
-
-    // Converte o valor numérico da prioridade para texto legível
-    val priorityLevel = when (taskPriority) {
-        0 -> "Low priority"
-        1 -> "Medium priority"
-        2 -> "High priority"
-        else -> "High priority"
-    }
+    val title = task.task ?: "Sem título"
+    val description = task.description.orEmpty().ifBlank { "Sem descrição" }
+    val priority = task.priorityLevel
 
     // Estado para controlar a visibilidade do AlertDialog
-    val openDialog = remember { mutableStateOf(false) }
-
-    // Cria escopo para executar coroutines dentro de um Composable
-    val scope = rememberCoroutineScope()
-
-    // Repositório responsável por manipular tarefas (Firebase ou local)
-    val tasksRepository = TasksRepository()
+    var openDialog by remember { mutableStateOf(false) }
 
     // Se o usuário clicar no botão deletar, esse diálogo será mostrado
-    if (openDialog.value) {
+    if (openDialog) {
         AlertDialog(
-            onDismissRequest = { openDialog.value = false }, // fecha o diálogo se clicar fora
-            title = { Text("Deletar Tarefa") }, // título do diálogo
-            text = { Text("Deseja excluir a tarefa?") }, // mensagem do diálogo
+            onDismissRequest = { openDialog = false }, // fecha o diálogo se clicar fora
+            title = { Text("Excluir tarefa") },
+            text = { Text("Deseja excluir \"$title\"?") },
             confirmButton = {
-                // Botão "Sim" que deleta a tarefa
                 TextButton(onClick = {
-                    // Chama a função do repositório que deleta a tarefa (ex: por ID)
-                    tasksRepository.deleteTask(taskTitle)
-
-                    // Lança uma coroutine para atualizar a UI após deletar
-                    scope.launch {
-                        taskList.removeAt(position) // remove localmente da lista
-                        navController.navigate("listTasks") { // volta pra lista de tarefas
-                            popUpTo("listTasks") { inclusive = true } // limpa a pilha
-                        }
-                        Toast.makeText(context, "Sucesso ao deletar tarefa", Toast.LENGTH_SHORT).show()
-                    }
-
-                    // Fecha o diálogo
-                    openDialog.value = false
-                }) {
-                    Text("Sim")
-                }
+                    openDialog = false
+                    onDelete()
+                }) { Text("Sim") }
             },
             dismissButton = {
-                // Botão "Não", apenas fecha o diálogo
-                TextButton(onClick = {
-                    openDialog.value = false
-                }) {
-                    Text("Não")
-                }
+                TextButton(onClick = { openDialog = false }) { Text("Não") }
             }
         )
     }
 
     // Card principal que representa visualmente a tarefa
     Card(
-        colors = CardDefaults.cardColors(containerColor = White), // fundo branco
-        modifier = Modifier
-            .fillMaxWidth() // ocupa toda a largura do container
-            .padding(10.dp) // espaço externo
+        colors = CardDefaults.cardColors(containerColor = White),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         // Layout de restrições (semelhante ao ConstraintLayout do XML)
-        ConstraintLayout(modifier = Modifier.padding(20.dp)) {
+        ConstraintLayout(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
             // Cria referências para os elementos que serão posicionados
             val (txtTitle, txtDescription, priorityCard, txtPriority, btDelete) = createRefs()
 
-            // Texto com o título da tarefa
+            // Título: do início até antes do botão de excluir
             Text(
-                text = taskTitle,
+                text = title,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.constrainAs(txtTitle) {
-                    top.linkTo(parent.top, margin = 10.dp)
-                    start.linkTo(parent.start, margin = 10.dp)
+                    top.linkTo(parent.top)
+                    start.linkTo(parent.start)
+                    end.linkTo(btDelete.start, margin = 8.dp)
+                    width = Dimension.fillToConstraints
                 }
             )
 
-            // Texto com a descrição da tarefa
+            // Descrição logo abaixo do título
             Text(
-                text = taskDescription,
+                text = description,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.constrainAs(txtDescription) {
-                    top.linkTo(txtTitle.bottom, margin = 10.dp)
-                    start.linkTo(parent.start, margin = 10.dp)
+                    top.linkTo(txtTitle.bottom, margin = 6.dp)
+                    start.linkTo(parent.start)
+                    end.linkTo(btDelete.start, margin = 8.dp)
+                    width = Dimension.fillToConstraints
                 }
             )
 
-            // Texto com o nível da prioridade (baixa, média ou alta)
-            Text(
-                text = priorityLevel,
-                modifier = Modifier.constrainAs(txtPriority) {
-                    top.linkTo(txtDescription.bottom, margin = 10.dp)
-                    start.linkTo(parent.start, margin = 10.dp)
-                    bottom.linkTo(parent.bottom, margin = 10.dp)
-                }
-            )
-
-            // Pequeno card colorido que serve como indicador visual da prioridade
+            // Bolinha colorida indicando a prioridade
             Card(
                 modifier = Modifier
-                    .size(30.dp) // tamanho quadrado 30x30dp
+                    .size(14.dp)
                     .constrainAs(priorityCard) {
-                        top.linkTo(txtDescription.bottom, margin = 10.dp)
-                        start.linkTo(txtPriority.end, margin = 10.dp)
-                        bottom.linkTo(parent.bottom, margin = 10.dp)
+                        top.linkTo(txtPriority.top)
+                        bottom.linkTo(txtPriority.bottom)
+                        start.linkTo(parent.start)
                     },
-                shape = ShapeCardPriority.large, // forma arredondada customizada
-                colors = CardDefaults.cardColors(containerColor = colorPriority) // cor definida acima
+                shape = ShapeCardPriority.large,
+                colors = CardDefaults.cardColors(containerColor = priority.color)
             ) {}
 
-            // Botão com ícone de lixeira para deletar a tarefa
-            IconButton(
-                onClick = {
-                    openDialog.value = true // abre o diálogo de confirmação
-                },
-                modifier = Modifier.constrainAs(btDelete) {
+            // Texto com o nível da prioridade
+            Text(
+                text = priority.label,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.constrainAs(txtPriority) {
                     top.linkTo(txtDescription.bottom, margin = 10.dp)
-                    start.linkTo(priorityCard.end, margin = 30.dp)
-                    end.linkTo(parent.end, margin = 10.dp)
-                    bottom.linkTo(parent.bottom, margin = 10.dp)
+                    start.linkTo(priorityCard.end, margin = 8.dp)
+                    bottom.linkTo(parent.bottom)
+                }
+            )
+
+            // Botão com ícone de lixeira, centralizado verticalmente à direita
+            IconButton(
+                onClick = { openDialog = true },
+                modifier = Modifier.constrainAs(btDelete) {
+                    top.linkTo(parent.top)
+                    bottom.linkTo(parent.bottom)
+                    end.linkTo(parent.end)
                 }
             ) {
                 Image(
                     imageVector = ImageVector.vectorResource(id = R.drawable.ic_delete),
-                    contentDescription = "Deletar" // descrição para acessibilidade
+                    contentDescription = "Excluir $title" // descrição para acessibilidade
                 )
             }
         }
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TaskItemPreview() {
+    TaskItem(
+        task = Task(task = "Estudar Compose", description = "Ver o exemplo de ConstraintLayout", priority = 2),
+        onDelete = {}
+    )
 }
