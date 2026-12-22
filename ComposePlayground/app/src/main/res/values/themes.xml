@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- O tema XML só existe para a janela/splash do sistema.
+         Toda a UI de verdade é estilizada pelo PlaygroundTheme (Compose). -->
+    <style name="Theme.ComposePlayground" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

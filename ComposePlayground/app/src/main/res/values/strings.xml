@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Compose Playground</string>
+    <string name="greeting_from_resources">Olá! Este texto veio do strings.xml 👋</string>
+</resources>

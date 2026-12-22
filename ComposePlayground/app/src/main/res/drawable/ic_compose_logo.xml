@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo simples (hexágono em camadas) usado nos exemplos de imagem e ícone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#FF073042"
+        android:pathData="M48,6 L84,27 L84,69 L48,90 L12,69 L12,27 Z" />
+    <path
+        android:fillColor="#FF3DDC84"
+        android:pathData="M48,20 L72,34 L72,62 L48,76 L24,62 L24,34 Z" />
+    <path
+        android:fillColor="#FF073042"
+        android:pathData="M48,34 L60,41 L60,55 L48,62 L36,55 L36,41 Z" />
+</vector>

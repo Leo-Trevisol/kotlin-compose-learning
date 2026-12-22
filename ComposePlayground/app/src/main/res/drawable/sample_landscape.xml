@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paisagem vetorial (320x180) usada nos exemplos de Image e ContentScale. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Céu em degradê -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="180">
+                <item android:offset="0" android:color="#FF4FC3F7" />
+                <item android:offset="1" android:color="#FFFFE0B2" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Sol -->
+    <path
+        android:fillColor="#FFFFC107"
+        android:pathData="M250,50m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+
+    <!-- Montanhas ao fundo -->
+    <path
+        android:fillColor="#FF5C6BC0"
+        android:pathData="M0,140 L70,60 L130,120 L190,50 L260,130 L320,80 L320,180 L0,180 Z" />
+
+    <!-- Montanhas da frente -->
+    <path
+        android:fillColor="#FF2E7D32"
+        android:pathData="M0,160 L60,110 L120,150 L180,100 L250,155 L320,120 L320,180 L0,180 Z" />
+</vector>
